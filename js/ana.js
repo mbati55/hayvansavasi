@@ -135,8 +135,8 @@ function onizlemeCiz() {
   for (let i = 1; i < n; i++) for (const [t] of oyun.dalgaIcerigi(i)) eski.add(t);
   const yeni = oyun.dalgaIcerigi(n).map(([t]) => t).find((t) => !eski.has(t));
   const bilgi = bilgiTur && sayilar.some((s) => s[bilgiTur]) ? bilgiTur : yeni;
-  const yolAdi = oyun.dikey ? ['Sol yol', 'Sağ yol'] : ['Üst yol', 'Alt yol'];
-  kutu.innerHTML = `<div class="gelenler">${sayilar.map((s, i) => (Object.keys(s).length ? `<div class="sira">${sayilar.length > 1 ? `<b>${yolAdi[i]}</b>` : '<b>Gelenler</b>'}${Object.entries(s).map(([t, a]) => `<button data-bilgi="${t}" class="${t === bilgi ? 'secik' : ''}" aria-label="${DUSMANLAR[t].ad}, ${a} tane"><img src="${resimYolu(DUSMANLAR[t].resim || t)}" alt="">${a}</button>`).join('')}</div>` : '')).join('')}</div>${bilgi ? `<p>${bilgi === yeni ? '<em>Yeni!</em> ' : ''}<b>${DUSMANLAR[bilgi].ad}:</b> ${DUSMANLAR[bilgi].yazi}</p>` : ''}${ipucu && `<p class="nasil">${ipucu}</p>`}`;
+  const yolAdi = oyun.b.yolAdlari[+oyun.dikey];
+  kutu.innerHTML = `<div class="gelenler">${sayilar.map((s, i) => (Object.keys(s).length ? `<div class="sira"><b>${yolAdi[i]}</b>${Object.entries(s).map(([t, a]) => `<button data-bilgi="${t}" class="${t === bilgi ? 'secik' : ''}" aria-label="${DUSMANLAR[t].ad}, ${a} tane"><img src="${resimYolu(DUSMANLAR[t].resim || t)}" alt="">${a}</button>`).join('')}</div>` : '')).join('')}</div>${bilgi ? `<p>${bilgi === yeni ? '<em>Yeni!</em> ' : ''}<b>${DUSMANLAR[bilgi].ad}:</b> ${DUSMANLAR[bilgi].yazi}</p>` : ''}${ipucu && `<p class="nasil">${ipucu}</p>`}`;
 }
 $('onizleme').addEventListener('click', (e) => { const b = e.target.closest('[data-bilgi]'); if (b) bilgiTur = b.dataset.bilgi; else onizlemeAcik = !onizlemeAcik; });
 
@@ -161,9 +161,10 @@ tuval.addEventListener('pointerdown', (e) => {
   const n = haritaNoktasi(e), g = oyun.hediye;
   if (g && Math.hypot(g.x - n.x, g.y - n.y) < 80) return oyun.hediyeAl();
   // önce güç yıldızı, sonra gövde
-  const yildiz = oyun.hayvanlar.find((h) => oyun.gucHazir(h) && Math.hypot(h.x - n.x, h.y - 104 - n.y) < 34);
+  const yildiz = oyun.hayvanlar.find((h) => (h.donuk > 0 || oyun.gucHazir(h)) && Math.hypot(h.x - n.x, h.y - 104 - n.y) < 34);
   const hayvan = yildiz || [...oyun.hayvanlar].sort((a, b) => b.y - a.y).find((h) => Math.abs(h.x - n.x) < 50 && n.y > h.y - 88 && n.y < h.y + 36);
   if (hayvan) {
+    if (oyun.buzKir(hayvan)) return;
     if (oyun.gucHazir(hayvan) && oyun.gucKullan(hayvan)) return;
     secim = { yer: null, tur: null, hayvan: secim.hayvan === hayvan ? null : hayvan };
     return;
@@ -237,7 +238,7 @@ function pencereKapat() { perde.hidden = true; $('oyun').inert = false; durdu = 
 function acilisPenceresi() {
   const k = kayitOku(), r = oku('hs-rekor') || {};
   const sinir = (z) => { const n = r[rekorAdi(seciliBolum, z)]; return n ? `En iyi: ${n}. dalga` : { kolay: 'İlk kez oynayanlara', orta: 'Plan yapmak lazım', zor: 'Ustalara' }[z]; };
-  const kucukHarita = (b) => `<svg viewBox="0 0 1280 720" aria-hidden="true"><rect width="1280" height="720" fill="${b.renk.zemin}"/>${b.yollar.map((y) => `<polyline points="${y.join(' ')}" fill="none" stroke="${b.renk.yol[0]}" stroke-width="80" stroke-linejoin="round"/>`).join('')}${b.yerler.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="30" fill="#8a5a3a"/>`).join('')}<path d="M1100 ${b.ev[1] + 60}v-90l75-65 75 65v90z" fill="#e8434a"/></svg>`;
+  const kucukHarita = (b) => `<svg viewBox="0 0 1280 720" aria-hidden="true"><rect width="1280" height="720" fill="${b.renk.zemin}"/>${b.yollar.map((y) => `<polyline points="${y.join(' ')}" fill="none" stroke="${b.renk.yol[0]}" stroke-width="80" stroke-linejoin="round"/>`).join('')}${b.yerler.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="30" fill="#8a5a3a"/>`).join('')}<path d="M${b.ev[0] - 75} ${b.ev[1] + 60}v-90l75-65 75 65v90z" fill="#e8434a"/></svg>`;
   pencere(`<h1>Hayvan Savaşı</h1><p>Robotlar hayvanların evlerine saldırıyor. Az yerin var: hangi hayvanı nereye koyacağını iyi düşün!</p>
     <div class="kadro">${['balik', 'zurafa', 'panda', 'timsah', 'baykus', 'kelebek'].map((t) => `<img src="${resimYolu(t)}" alt="${HAYVANLAR[t].ad}">`).join('')}</div>
     ${k ? `<div class="secenek"><button class="ana" data-is="devam">Devam et<small>${BOLUMLER[k.bolum].ad}, ${ZORLUKLAR[k.zorluk].ad}, ${k.dalga + 1}. dalga</small></button></div>` : ''}
@@ -268,7 +269,7 @@ function duraklatPenceresi() {
 function kazandiPenceresi() {
   localStorage.removeItem('hs-kayit');
   const sonraki = BOLUMLER[oyun.bolum + 1];
-  pencere(`<h1>Evler kurtuldu!</h1><p>${sonraki ? 'Dev Bıyıklı Robot yenildi' : 'Kalem Kral yenildi'}, ${oyun.kalp} kalp kaldı. ${sonraki ? 'Ama robotlar şimdi iki yoldan geliyor!' : 'Hayvanlar parti yapıyor.'}</p>
+  pencere(`<h1>Evler kurtuldu!</h1><p>${oyun.b.son}, ${oyun.kalp} kalp kaldı. ${sonraki ? sonraki.giris : 'Hayvanlar parti yapıyor.'}</p>
     <div class="kadro">${Object.keys(HAYVANLAR).slice(0, 6).map((t) => `<img src="${resimYolu(t)}" alt="">`).join('')}</div>
     <div class="secenek">${sonraki ? `<button class="ana" data-is="sonraki">${oyun.bolum + 2}. bölüme geç<small>${sonraki.ad}</small></button>` : ''}<button ${sonraki ? '' : 'class="ana"'} data-is="sonsuz">Sonsuz mod<small>Dalgalar hiç bitmez</small></button><button data-is="menu">Ana menü</button></div>`,
   { sonraki: () => { seciliBolum = oyun.bolum + 1; yeniOyun(oyun.zorluk, null, seciliBolum); }, sonsuz: () => { oyun.sonsuzaGec(); pencereKapat(); kaydet(); }, menu: acilisPenceresi });

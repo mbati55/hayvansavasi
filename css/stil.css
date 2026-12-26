@@ -95,8 +95,8 @@ button:disabled { cursor: default; opacity: .5; }
 .defter p { max-width: 58ch; font-size: 17px; margin-top: 6px; }
 .kadro { display: flex; align-items: flex-end; justify-content: space-between; margin: 10px 0 4px; }
 .kadro img { height: clamp(50px, 11vw, 92px); max-width: 15%; object-fit: contain; }
-.bolumler { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.bolumler button { display: flex; align-items: center; gap: 10px; padding: 6px; text-align: left; font-size: 18px; font-weight: 800; line-height: 1.1; }
+.bolumler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.bolumler button { display: flex; align-items: center; gap: 8px; padding: 6px; text-align: left; font-size: 16px; font-weight: 800; line-height: 1.1; }
 .bolumler svg { width: 42%; max-width: 128px; flex: none; border-radius: 7px; } .bolumler small { display: block; font-size: 13px; font-weight: 600; margin-top: 3px; }
 .bolumler [aria-pressed=true] { background: var(--sari); }
 .secenek { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
@@ -148,7 +148,7 @@ button:disabled { cursor: default; opacity: .5; }
   .dugmeler button { min-height: 38px; font-size: 13px; gap: 4px; padding: 1px 5px; line-height: 1.05; } .secmeli .genis { grid-column: 1 / 3; }
   .dallar { grid-template-columns: 1fr 1fr; gap: 5px; } .dugmeler .dal { padding: 2px 6px; } .dugmeler .dal b { font-size: 13.5px; } .dal small { font-size: 11.5px; line-height: 1.05; } .dal .fiyat { font-size: 13px; }
   .secmeli .bilgi { display: none; } #onizleme { font-size: 13.5px; padding: 4px 7px; } .sira button { height: 36px; }
-  .bolumler button { flex-direction: column; align-items: stretch; text-align: center; font-size: 16px; gap: 4px; } .bolumler svg { width: 100%; max-width: none; height: 62px; }
+  .bolumler button { flex-direction: column; align-items: stretch; text-align: center; font-size: 14px; gap: 4px; } .bolumler { gap: 6px; } .bolumler small { font-size: 12px; } .bolumler svg { width: 100%; max-width: none; height: 62px; }
   .defter { padding: 16px 14px 18px 44px; } .defter::before { left: 32px; }
 }
 @media (orientation: portrait) and (min-width: 700px) { #panel { height: 192px; } .kart { grid-template-rows: 62px auto; } .kart img { height: 60px; } .kart .ad { font-size: 15px; } .fiyat { font-size: 18px; } .secili .bilgi { font-size: 16px; } }

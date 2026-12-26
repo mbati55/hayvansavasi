@@ -1,5 +1,5 @@
 // Zorluk dengesini ölçer: basit oyuncu taklitleri oyunu ekransız oynar.
-// Kullanım: node araclar/denge.mjs [oyun sayısı] [bölüm: 1, 2] [tek: tek tür hayvanla da dene]
+// Kullanım: node araclar/denge.mjs [oyun sayısı] [bölüm: 1, 2, 3] [tek: tek tür hayvanla da dene]
 import { Oyun } from '../js/oyun.js';
 import { HAYVANLAR, BOLUMLER } from '../js/veri.js';
 
@@ -27,6 +27,7 @@ function oyna(bolum, zorluk, oyuncu, turler = Object.keys(HAYVANLAR)) {
     let kare = 0;
     while (o.durum === 'savas') {
       o.adim(1 / 30);
+      if (oyuncu !== 'acemi' && kare % 45 === 0) for (const h of o.hayvanlar) o.buzKir(h);
       if (++kare > 15000) throw new Error('dalga bitmedi');
       if (kare % 30) continue;
       if (oyuncu === 'iyi') harca();

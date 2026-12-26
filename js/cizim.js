@@ -2,7 +2,7 @@
 import { HAYVANLAR, DUSMANLAR, YER_TURLERI } from './veri.js';
 
 const MUREKKEP = '#3b2a35';
-const SVGLER = ['mini', 'ucan', 'ev', 'kalkanli', 'kutu', 'kostebek', 'miknatis'];
+const SVGLER = ['mini', 'ucan', 'ev', 'kalkanli', 'kutu', 'kostebek', 'miknatis', 'kardan', 'roket', 'pil'];
 const ADLAR = [...Object.keys(HAYVANLAR), 'kalem', 'pizza', 'robot', 'karpuz', 'manti', 'cocuk', 'baloncuk'];
 export const resimYolu = (ad) => `assets/${ad}.${SVGLER.includes(ad) ? 'svg' : 'webp'}`;
 const R = {};
@@ -67,6 +67,16 @@ export class Cizer {
       if (r() < 0.07) { c.globalAlpha = 1; c.fillStyle = renk.yol[1]; c.strokeStyle = '#8f7350'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, y, 5, 3.5, 0, 0, 7); c.fill(); c.stroke(); }
     } });
     c.globalAlpha = 1;
+    for (const [n, bas, son] of o.b.buzlar || []) { // buzlu yol parçaları
+      const boy = o.yollar[n].boy;
+      for (const [en, r1] of [[62, '#7fb6dc'], [55, '#c8ecff']]) {
+        c.strokeStyle = r1; c.lineWidth = en; c.beginPath();
+        for (let m = boy * bas + 28; m <= boy * son - 28; m += 6) { const p = o.yolNoktasi(m, n); c.lineTo(p.x, p.y); }
+        c.stroke();
+      }
+      c.strokeStyle = '#fff'; c.lineWidth = 4;
+      for (let m = boy * bas + 30; m < boy * son - 20; m += 34) { const p = o.yolNoktasi(m, n), x = p.x + (r() - 0.5) * 26, y = p.y + (r() - 0.5) * 26; c.beginPath(); c.moveTo(x - 9, y + 9); c.lineTo(x + 9, y - 9); c.stroke(); }
+    }
     // çiçek, ot ve ağaçlar: yoldan ve hayvan yerlerinden uzağa
     const bos = (x, y, u) => {
       if (Math.hypot(x - o.ev.x, y - o.ev.y) < 130 + u / 2) return false;
@@ -82,7 +92,11 @@ export class Cizer {
     for (let i = 0; i < 150; i++) {
       const x = r() * o.en, y = r() * o.boy;
       if (!bos(x, y, 6)) continue;
-      if (r() < 0.4) {
+      if (o.b.kar && r() < 0.7) { // kar tanesi
+        c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath();
+        for (let k = 0; k < 3; k++) { const a = k * 1.047, u = 9; c.moveTo(x - Math.cos(a) * u, y - Math.sin(a) * u); c.lineTo(x + Math.cos(a) * u, y + Math.sin(a) * u); }
+        c.stroke();
+      } else if (!o.b.kar && r() < 0.4) {
         c.fillStyle = ['#ff7d95', '#fff', '#ffd23e', '#b48be0'][(r() * 4) | 0]; c.strokeStyle = MUREKKEP; c.lineWidth = 1;
         for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.257) * 5, y + Math.sin(k * 1.257) * 5, 3.6, 0, 7); c.fill(); c.stroke(); }
         c.fillStyle = '#f7a52a'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill();
@@ -100,6 +114,10 @@ export class Cizer {
       c.stroke(); c.fill();
       c.strokeStyle = renk.agac[1]; c.lineWidth = 2;
       for (let k = 0; k < 9; k++) { const x = -20 + k * 4.6; c.beginPath(); c.moveTo(x, -28 - (k % 3) * 4); c.lineTo(x + 9, -48 - (k % 2) * 9); c.stroke(); }
+      if (o.b.kar) { // dallarda kar
+        c.fillStyle = '#fff'; c.strokeStyle = MUREKKEP; c.lineWidth = 2;
+        for (const [x, y, q] of [[-18, -46, 12], [17, -48, 12], [0, -70, 14]]) { c.beginPath(); c.ellipse(x, y, q, q * 0.5, 0, 0, 7); c.fill(); c.stroke(); }
+      }
       c.restore();
     }
     this.zemin = t;
@@ -140,6 +158,11 @@ export class Cizer {
     const PARTI = ['#ff5a7a', '#ffd23e', '#35c4d8', '#7ac74f', '#b48be0'];
     switch (tip) {
       case 'kalkan': sac(v.x, v.y - 30, 4, ['#9cc6ff', '#fff'], 120); if (!v.kalkan) this.yazi(v.x, v.y - 80, 'Kalkan kırıldı!', '#9cc6ff'); break;
+      case 'dondu': this.iz.push({ tip: 'isin', noktalar: [{ x: v.x0, y: v.y0 }, { x: v.x, y: v.y - 40 }], t: 0, s: 0.3 }); sac(v.x, v.y - 40, 16, ['#fff', '#a9e6fa'], 150); break;
+      case 'buzKirildi': sac(v.x, v.y - 40, 26, ['#fff', '#a9e6fa', '#7fb6dc'], 240); this.yazi(v.x, v.y - 100, 'Buz kırıldı!', '#c8ecff'); break;
+      case 'ateslendi': sac(v.x, v.y, 14, ['#ff9d3c', '#ffe14d'], 160); this.yazi(v.x, v.y - 90, 'Ateşlendi!', '#ff9d3c'); break;
+      case 'kalkanVerdi': this.iz.push({ tip: 'halka', x: v.x, y: v.y, r: v.r, renk: '#7ab4ff', t: 0, s: 0.5 }); break;
+      case 'dilim': sac(v.x, v.y - 60, 24, ['#ffd34d', '#d8433a'], 260); this.yazi(v.x, v.y - 170, 'Dilim fırlattı!', '#ffe14d'); break;
       case 'kazdi': sac(v.x, v.y + 12, 14, ['#8a5a3a', '#b98a5c'], 130); break;
       case 'oldu': sac(v.x, v.y - 24, DUSMANLAR[v.tur].patron ? 60 : 9, ['#c5ccd6', '#ffd23e', '#ff9d3c', '#fff']); this.yazi(v.x, v.y - 50, `+${v.para}`, '#ffe14d'); break;
       case 'carpti':
@@ -201,6 +224,11 @@ export class Cizer {
     for (const d of o.dusmanlar) this.canCubugu(d);
     for (const a of o.atislar) this.atis(a);
     if (o.hediye) this.hediye(o.hediye);
+    if (o.b.kar) { // yağan kar
+      c.fillStyle = '#fff'; c.globalAlpha = 0.8;
+      for (let i = 0; i < 46; i++) { const h = 28 + (i % 5) * 11; c.beginPath(); c.arc((i * 211 + Math.sin(z * 0.7 + i) * 26) % o.en, (i * 137 + z * h) % o.boy, 1.8 + (i % 3), 0, 7); c.fill(); }
+      c.globalAlpha = 1;
+    }
     if (o.durum === 'hazirlik') this.girisler(o);
     this.efektler(o, dt);
     if (o.gucSuresi > 0) { // karpuz etkisi: kenarda kırmızı-yeşil çerçeve
@@ -246,6 +274,12 @@ export class Cizer {
         c.strokeStyle = '#d8f3ff'; c.beginPath(); c.ellipse(s.x, s.y + 10, 30 + Math.sin(this.zaman * 2) * 4, 12, 0, 0.4, 2.6); c.stroke();
         return;
       }
+      if (s.tur === 'ates') for (const yan of [-1, 1]) { // iki yanda kamp ateşi
+        const x = s.x + yan * 56, y = s.y + 20, b = 20 + Math.sin(this.zaman * 11 + yan) * 4;
+        c.strokeStyle = '#6d4a30'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 12, y + 5); c.lineTo(x + 12, y - 2); c.moveTo(x - 12, y - 2); c.lineTo(x + 12, y + 5); c.stroke();
+        c.strokeStyle = MUREKKEP; c.lineWidth = 2.5;
+        for (const [k, rn] of [[1, '#ff7a2e'], [0.55, '#ffe14d']]) { c.fillStyle = rn; c.beginPath(); c.moveTo(x - 11 * k, y); c.quadraticCurveTo(x - 12 * k, y - b * 0.7 * k, x, y - b * 1.6 * k); c.quadraticCurveTo(x + 12 * k, y - b * 0.7 * k, x + 11 * k, y); c.closePath(); c.fill(); if (k === 1) c.stroke(); }
+      }
       // ağaç kütüğü
       c.fillStyle = '#a56f45'; c.beginPath(); c.moveTo(s.x - 40, s.y + 2); c.lineTo(s.x - 37, s.y + 17); c.quadraticCurveTo(s.x, s.y + 38, s.x + 37, s.y + 17); c.lineTo(s.x + 40, s.y + 2); c.closePath(); c.fill(); c.stroke();
       const isik = !dolu && (tur || yer === i);
@@ -278,6 +312,14 @@ export class Cizer {
 
   // Seviye yıldızları ve güç göstergesi
   hayvanUstu(o, h) {
+    if (h.donuk > 0) { // buz kalıbı
+      const c = this.c, x = h.x, y = h.y;
+      c.fillStyle = 'rgba(160,220,250,.62)'; c.strokeStyle = '#4f93c0'; c.lineWidth = 4; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(x - 48, y + 24); c.lineTo(x - 52, y - 70); c.lineTo(x - 22, y - 104); c.lineTo(x + 34, y - 98); c.lineTo(x + 52, y - 60); c.lineTo(x + 47, y + 24); c.closePath(); c.fill(); c.stroke();
+      c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 36, y - 30); c.lineTo(x - 14, y - 66); c.moveTo(x - 32, y - 4); c.lineTo(x - 20, y - 24); c.stroke();
+      this.metin('Dokun!', x, y - 108 + Math.sin(this.zaman * 7) * 4, 22, '#fff');
+      return;
+    }
     const c = this.c, oran = h.sarj / HAYVANLAR[h.tur].guc.sure;
     for (let i = 0; i < h.seviye - 1; i++) this.yildiz(h.x + (i - (h.seviye - 2) / 2) * 17, h.y + 27, 8, { a: '#ff8a5a', b: '#7ad0ff' }[h.dal] || '#ffe14d');
     if (h.bozuk && o.durum === 'savas') { // mıknatıs etkisi
@@ -321,6 +363,16 @@ export class Cizer {
     if (d.dans > 0) aci = Math.sin(this.zaman * 13) * 0.35;
     if (d.vuruldu < 0.1) aci += 0.1;
     const r = this.resim(v.resim || d.tur, v.boy, d.x, y - zipla, { aci, yon: d.tur === 'pizza' ? d.yon : 1, sy: d.vuruldu < 0.1 ? 0.92 : 1 });
+    if (d.ates > 0) { // roket alevi
+      c.strokeStyle = MUREKKEP; c.lineWidth = 2.5;
+      for (const [k, rn] of [[1, '#ff7a2e'], [0.55, '#ffe14d']]) { const u = (34 + Math.sin(this.zaman * 40) * 8) * k; c.fillStyle = rn; c.beginPath(); c.moveTo(d.x - 13 * k, y - 14); c.quadraticCurveTo(d.x - 13 * k, y + u * 0.4, d.x, y + u); c.quadraticCurveTo(d.x + 13 * k, y + u * 0.4, d.x + 13 * k, y - 14); c.closePath(); c.fill(); if (k === 1) c.stroke(); }
+    }
+    if (v.asci) { // aşçı şapkası
+      const ty = y - zipla - r.boy + 14;
+      c.fillStyle = '#fff'; c.strokeStyle = MUREKKEP; c.lineWidth = 3;
+      for (const dolgu of [false, true]) { c.beginPath(); for (const [x, yy, q] of [[-24, -36, 18], [24, -36, 18], [0, -46, 22]]) { c.moveTo(d.x + x + q, ty + yy); c.arc(d.x + x, ty + yy, q, 0, 7); } if (dolgu) c.fill(); else c.stroke(); }
+      c.beginPath(); c.rect(d.x - 28, ty - 26, 56, 26); c.fill(); c.stroke();
+    }
     if (v.tacli) { // kralın tacı
       const ty = y - zipla - r.boy + 8;
       c.fillStyle = '#ffd23e'; c.strokeStyle = MUREKKEP; c.lineWidth = 3; c.lineJoin = 'round';

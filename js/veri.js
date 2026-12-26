@@ -72,6 +72,10 @@ export const DUSMANLAR = {
   robot: { ad: 'Bıyıklı Robot', can: 260, hiz: 40, para: 24, zarar: 2, zirh: 4, boy: 116, yazi: 'Zırhlı. Zayıf atışlar işlemez, Timsah ve Kelebek Balığı iyi gelir.' },
   patron:{ ad: 'Dev Bıyıklı Robot', can: 3600, hiz: 27, para: 150, zarar: 10, zirh: 5, boy: 190, resim: 'robot', patron: true, cagirir: ['mini', 3, 7], yazi: 'Yanına mini robot çağıran büyük patron.' },
   kral:  { ad: 'Kalem Kral', can: 4200, hiz: 25, para: 250, zarar: 15, zirh: 3, boy: 200, resim: 'kalem', patron: true, tacli: true, iyilestirir: true, cagirir: ['pizza', 3, 8], yazi: 'Kaçak pizzalar çizer ve arkadaşlarını onarır. 2. bölümün patronu.' },
+  kardan:{ ad: 'Kardan Robot', can: 190, hiz: 44, para: 20, zarar: 1, zirh: 0, boy: 102, dondurur: 200, yazi: 'Kartopu atıp hayvanları dondurur. Donan hayvana dokun, buzu kır!' },
+  roket: { ad: 'Roket Robot', can: 115, hiz: 52, para: 14, zarar: 1, zirh: 0, boy: 98, ateslenir: true, yazi: 'Canı yarıya inince roketi ateşlenir, çok hızlanır. Balıkla yavaşlat.' },
+  pil:   { ad: 'Pil Robot', can: 150, hiz: 46, para: 18, zarar: 1, zirh: 1, boy: 92, kalkanVerir: 130, yazi: 'Yanındaki düşmanlara kalkan verir. Önce onu durdur.' },
+  canavar: { ad: 'Pizza Canavarı', can: 4600, hiz: 25, para: 300, zarar: 20, zirh: 3, boy: 205, resim: 'pizza', patron: true, asci: true, dilim: 2, icinden: ['pizza', 6], yazi: 'Vuruldukça dilim dilim pizza fırlatır. 3. bölümün patronu.' },
 };
 
 export const ZORLUKLAR = {
@@ -88,6 +92,7 @@ export const DAL_SEVIYESI = 3; // bu seviyeye geçerken iki gelişim yolundan bi
 export const YER_TURLERI = {
   tepe:  { ad: 'Tepe', yazi: 'Buradaki hayvan %30 daha uzağa atar.', menzil: 1.3 },
   cicek: { ad: 'Çiçekli yer', yazi: 'Buradaki hayvanın özel gücü iki kat hızlı dolar.', sarj: 2 },
+  ates:  { ad: 'Kamp ateşi', yazi: 'Buradaki hayvan %35 daha sert vurur ve hiç donmaz.', hasar: 1.35 },
 };
 
 // Bölümler. Dalga satırı: [düşman, kaç tane, aralarındaki saniye, hangi yol].
@@ -96,6 +101,8 @@ export const BOLUMLER = [
   {
     ad: 'Yeşil Çayır', yazi: 'Tek yol, 10 dalga',
     yollar: [[[-70, 170], [430, 170], [430, 400], [170, 400], [170, 600], [700, 600], [700, 180], [960, 180], [960, 470], [1165, 470]]],
+    yolAdlari: [['Gelenler'], ['Gelenler']],
+    son: 'Dev Bıyıklı Robot yenildi',
     ev: [1180, 462],
     yerler: [[300, 285], [560, 290, 'tepe'], [300, 500], [565, 485], [830, 88], [830, 350, 'cicek'], [1085, 325], [970, 600]],
     renk: { zemin: '#9ed07a', tarama: ['#8cc268', '#aedb8a', '#93cb74', '#b9e096'], agac: ['#5fae4e', '#3f8a3a'], yol: ['#f0d59c', '#dfbd7c', '#f9e6bb'] },
@@ -118,6 +125,9 @@ export const BOLUMLER = [
       [[-70, 120], [520, 120], [520, 290], [820, 290], [820, 120], [1030, 120], [1030, 360], [1165, 360]],
       [[-70, 600], [300, 600], [300, 440], [640, 440], [640, 610], [1030, 610], [1030, 360], [1165, 360]],
     ],
+    yolAdlari: [['Üst yol', 'Alt yol'], ['Sol yol', 'Sağ yol']],
+    giris: 'Ama robotlar şimdi iki yoldan geliyor!',
+    son: 'Kalem Kral yenildi',
     ev: [1180, 352],
     yerler: [[170, 235], [410, 285, 'cicek'], [670, 185], [170, 480], [470, 565], [760, 445, 'tepe'], [925, 235], [925, 480], [1150, 545]],
     renk: { zemin: '#e3bd6c', tarama: ['#d5a850', '#efcf8a', '#dcb05c', '#f3d99b'], agac: ['#e2703a', '#b5482a'], yol: ['#d9c6b0', '#c2a98d', '#ecdfcf'] },
@@ -134,6 +144,36 @@ export const BOLUMLER = [
       [['miknatis', 3, 2.5, 0], ['kostebek', 5, 0.9, 0], ['robot', 5, 2, 1]],
       [['robot', 6, 1.4], ['kalkanli', 8, 0.8], ['ucan', 8, 0.6]],
       [['kral', 1, 3, 1], ['kutu', 4, 1.5, 0], ['kostebek', 5, 1, 0], ['pizza', 8, 0.6, 0], ['robot', 3, 2, 1]],
+    ],
+  },
+  {
+    ad: 'Karlı Dağ', yazi: 'Üç yol, 12 dalga', ekPara: 150, kar: true,
+    yollar: [
+      [[-70, 110], [1060, 110], [1060, 360], [735, 360]],
+      [[1350, 610], [220, 610], [220, 360], [545, 360]],
+      [[1350, 360], [735, 360]],
+    ],
+    // Buzlu parçalar: [yol, başlangıç, bitiş], yolun oranı olarak. Düşmanlar burada kayıp hızlanır.
+    buzlar: [[0, 0.32, 0.5], [1, 0.32, 0.5]],
+    yolAdlari: [['Sol yol', 'Sağ yol', 'Kestirme'], ['Üst yol', 'Alt yol', 'Kestirme']],
+    giris: 'Şimdi evler dağın ortasında ve düşman üç yoldan geliyor!',
+    son: 'Pizza Canavarı yenildi',
+    ev: [640, 352],
+    yerler: [[400, 235, 'tepe'], [880, 235], [400, 485], [880, 485, 'cicek'], [1180, 235], [1180, 485, 'ates'], [105, 235], [105, 485]],
+    renk: { zemin: '#c3dbee', tarama: ['#b0cce4', '#d9e9f6', '#bcd5ea', '#e8f3fb'], agac: ['#4f9488', '#2f6b66'], yol: ['#a9a3bd', '#958eac', '#c4bfd4'] },
+    dalgalar: [
+      [['mini', 6, 1.1, 0], ['mini', 6, 1.1, 1]],
+      [['pizza', 5, 1.1, 0], ['kalem', 5, 1.2, 1]],
+      [['kalkanli', 3, 1.8, 0], ['mini', 7, 0.8, 1], ['mini', 3, 1.4, 2]],
+      [['roket', 4, 1.6, 0], ['ucan', 6, 1, 1]],
+      [['kardan', 2, 3, 0], ['kutu', 3, 2.2, 1], ['pizza', 3, 1.4, 2]],
+      [['patron', 1, 3, 1], ['mini', 8, 0.7, 0], ['kalem', 4, 1.2, 2]],
+      [['pil', 2, 3, 0], ['kalkanli', 4, 1.3, 0], ['kostebek', 5, 1.1, 1], ['ucan', 4, 1.2, 2]],
+      [['roket', 9, 0.9], ['robot', 3, 2.2, 1]],
+      [['kral', 1, 3, 0], ['kardan', 3, 2, 1], ['mini', 7, 0.8, 2]],
+      [['robot', 4, 1.8, 0], ['pil', 2, 2, 0], ['miknatis', 2, 2.5, 1], ['roket', 5, 1, 1], ['ucan', 5, 1, 2]],
+      [['kardan', 4, 1.6], ['kutu', 6, 1], ['kostebek', 6, 0.8], ['roket', 3, 1.5, 2]],
+      [['canavar', 1, 3, 0], ['robot', 4, 1.8, 1], ['pil', 2, 1.5, 1], ['kardan', 2, 3, 2], ['pizza', 5, 0.9, 2]],
     ],
   },
 ];
