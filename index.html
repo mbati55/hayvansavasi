@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hayvan Savaşı</title>
+<meta name="description" content="Bir çocuğun çizdiği hayvanlar evlerini robotlara karşı koruyor.">
+<meta name="theme-color" content="#24466b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/ikon-192.png">
+<link rel="apple-touch-icon" href="assets/ikon-192.png">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<main id="oyun" inert>
+  <header id="ust">
+    <div class="sayac" title="Evin kalpleri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 3-2 7-10 13z" fill="#ff5a5f"/></svg><b id="kalp">15</b><span class="gizli">kalp</span></div>
+    <div class="sayac" title="Para"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23e"/><path d="M12 6l1.8 3.9 4.2.5-3.1 2.9.8 4.2-3.7-2.1-3.7 2.1.8-4.2L6 10.400l4.200-.5z" fill="#b97a10" stroke="none"/></svg><b id="para">0</b><span class="gizli">para</span></div>
+    <div class="sayac dalga" title="Dalga"><span class="etiket">Dalga </span><b id="dalga">1</b></div>
+    <span class="bosluk"></span>
+    <button id="oto" class="kucuk yazili" aria-pressed="false" title="Özel güçler kendiliğinden kullanılsın">Oto<span class="etiket"> güç</span></button>
+    <button id="hiz" class="kucuk yazili" title="Oyun hızı">1x</button>
+    <button id="ses" class="kucuk" aria-label="Ses"></button>
+    <button id="dur" class="kucuk" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" stroke-width="5"/></svg></button>
+  </header>
+  <section id="saha"><canvas id="tuval" aria-label="Oyun haritası"></canvas></section>
+  <aside id="yan">
+    <div id="panel"></div>
+    <div id="eylem">
+      <button id="kahraman" aria-label="Kahramanı çağır: bütün düşmanları durdurur"><img src="assets/cocuk.webp" alt=""><span id="kahramanYazi">Durdur!</span></button>
+      <button id="baslat">Dalgayı başlat</button>
+    </div>
+  </aside>
+</main>
+<div id="perde"><div class="yukleniyor">Yükleniyor…</div></div>
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Hayvan Savaşı
+
+Bir çocuğun çizdiği hayvanların evlerini robotlara karşı koruduğu kale savunma oyunu. Bütün karakterler gerçek kalem çizimlerinden kesilip renklendirildi.
+
+**Oyna:** https://mbati55.github.io/hayvansavasi/
+
+Telefon, tablet ve bilgisayarda tarayıcıdan açılır, kurulum gerekmez. İlerleme oynanan cihazda saklanır.
+
+## Nasıl oynanır
+
+1. Bir hayvan seç, sonra yol kenarındaki kütüğe dokun (ya da kartı sürükle).
+2. Dalgayı başlat. Yok edilen düşmanlar para bırakır.
+3. Hayvana dokunup güçlendir. Üstünde yıldız çıkınca dokun, özel gücünü kullansın.
+4. Karpuz geçerse yakala: bütün hayvanlar bir süre hızlanır.
+
+## Değiştirmek için
+
+- `js/veri.js`: isimler, güçler, fiyatlar, dalgalar, harita
+- `js/oyun.js`: kurallar
+- `js/cizim.js`: çizim ve efektler
+- `js/ana.js`: düğmeler, pencereler, kayıt
+
+Kendi bilgisayarında açmak için `npm start`, sonra http://localhost:8000. Zorluk ayarını ölçmek için `npm run denge`.
+
+Yazı tipi: Baloo 2 (SIL Open Font License, `assets/baloo-2-LICENSE.txt`).
