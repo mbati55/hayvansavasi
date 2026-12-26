@@ -1,53 +1,49 @@
-// Zorluk dengesini ölçer: basit bir oyuncu taklidi oyunu ekransız oynar.
-// Kullanım: node araclar/denge.mjs
+// Zorluk dengesini ölçer: basit oyuncu taklitleri oyunu ekransız oynar.
+// Kullanım: node araclar/denge.mjs [oyun sayısı] [bölüm: 1, 2] [tek: tek tür hayvanla da dene]
 import { Oyun } from '../js/oyun.js';
-import { HAYVANLAR } from '../js/veri.js';
+import { HAYVANLAR, BOLUMLER } from '../js/veri.js';
 
-const SIRA = [4, 1, 6, 9, 3, 10, 7, 0, 13, 5, 11, 2, 8, 12, 14, 15];
-function oyna(zorluk, liste, { gucler = true, karpuz = true, dikey = false, acemi = false } = {}) {
-  const o = new Oyun(zorluk, dikey);
-  const kalpler = [];
+const N = Number(process.argv[2]) || 60;
+const karistir = (l) => l.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+
+// iyi: güçleri ve karpuzu kullanır, dalga sırasında da para harcar.
+// normal: güçleri ara sıra kullanır, sadece dalga arasında harcar.
+// acemi: güç kullanmaz, sadece dalga arasında harcar.
+function oyna(bolum, zorluk, oyuncu, turler = Object.keys(HAYVANLAR)) {
+  const o = new Oyun(zorluk, false, () => {}, bolum);
+  const liste = karistir(turler), sira = karistir(o.yerler.map((_, i) => i));
   let n = 0;
-  // Acemi oyuncu rastgele yere koyar, dalga sırasında para harcamaz, güç kullanmaz.
-  const sira = acemi ? [...SIRA].sort(() => Math.random() - 0.5) : SIRA;
-  if (acemi) { gucler = karpuz = false; liste = [...liste].sort(() => Math.random() - 0.5); }
   const harca = () => {
     for (;;) {
-      const tur = liste[n % liste.length], yer = sira[n];
-      const zayif = [...o.hayvanlar].filter((h) => o.gelistirmeFiyati(h) !== null).sort((a, b) => o.gelistirmeFiyati(a) - o.gelistirmeFiyati(b))[0];
-      const gelistir = zayif && (yer === undefined || o.hayvanlar.length > 3 * zayif.seviye);
-      if (gelistir) { if (!o.gelistir(zayif)) return; }
-      else if (yer === undefined || !o.hayvanKoy(tur, yer)) return;
+      const ucuz = o.hayvanlar.filter((h) => o.gelistirmeFiyati(h) !== null).sort((a, b) => o.gelistirmeFiyati(a) - o.gelistirmeFiyati(b))[0];
+      if (ucuz && (sira[n] === undefined || o.hayvanlar.length > 2 * ucuz.seviye)) { if (!o.gelistir(ucuz, Math.random() < 0.5 ? 'a' : 'b')) return; }
+      else if (sira[n] === undefined || !o.hayvanKoy(liste[n % liste.length], sira[n])) return;
       else n++;
     }
   };
-  while (o.durum !== 'kazandi' && o.durum !== 'kaybetti') {
+  while (o.durum === 'hazirlik') {
     harca();
-    o.dalgaBaslat();
-    let t = 0;
-    while (o.durum === 'savas' && t < 400) {
-      o.adim(1 / 30); t += 1 / 30;
-      if (Math.round(t * 30) % 30 === 0) {
-        if (!acemi) harca();
-        if (gucler) for (const h of o.hayvanlar) o.gucKullan(h);
-        if (karpuz) o.hediyeAl();
-      }
+    if (!o.dalgaBaslat()) break;
+    let kare = 0;
+    while (o.durum === 'savas') {
+      o.adim(1 / 30);
+      if (++kare > 15000) throw new Error('dalga bitmedi');
+      if (kare % 30) continue;
+      if (oyuncu === 'iyi') harca();
+      if (oyuncu !== 'acemi') { if (oyuncu === 'iyi' || kare % 300 === 0) for (const h of o.hayvanlar) o.gucKullan(h); o.hediyeAl(); if (o.kalp < o.enCokKalp / 2) o.kahramanCagir(); }
     }
-    if (t >= 400) throw new Error('dalga bitmedi');
-    kalpler.push(o.kalp);
   }
-  return `${o.durum} dalga ${o.dalga} kalpler ${kalpler.join(',')} para ${o.para}`;
+  return o;
 }
 
-const karisik = ['balik', 'armadillo', 'semender', 'panda', 'zurafa', 'timsah', 'kelebek', 'baykus'];
-for (const z of ['kolay', 'orta', 'zor']) {
-  console.log(`\n${z}`);
-  console.log('  karışık, iyi oyuncu  :', oyna(z, karisik));
-  console.log('  karışık, dikey       :', oyna(z, karisik, { dikey: true }));
-  let kazanan = 0;
-  for (let i = 0; i < 200; i++) if (oyna(z, karisik, { acemi: true }).startsWith('kazandi')) kazanan++;
-  console.log(`  acemi oyuncu         : %${kazanan / 2} kazanıyor`);
-  console.log('  karışık, güçsüz      :', oyna(z, karisik, { gucler: false, karpuz: false }));
-}
-console.log('\ntek tür (orta)');
-for (const t of Object.keys(HAYVANLAR)) console.log('  ', t.padEnd(10), oyna('orta', [t]));
+const ozet = (l) => {
+  const k = l.filter((o) => o.durum === 'kazandi');
+  const kayip = l.filter((o) => o.durum !== 'kazandi').map((o) => o.dalga).sort((a, b) => a - b);
+  return `%${String(Math.round((k.length / l.length) * 100)).padStart(3)} kazandı, kalan kalp ${(k.reduce((t, o) => t + o.kalp, 0) / (k.length || 1)).toFixed(1)}${kayip.length ? `, kaybedince ortanca dalga ${kayip[kayip.length >> 1]}` : ''}`;
+};
+BOLUMLER.forEach((b, i) => {
+  if (Number(process.argv[3]) && Number(process.argv[3]) !== i + 1) return;
+  console.log(`\n${b.ad}`);
+  for (const z of ['kolay', 'orta', 'zor']) for (const oy of ['iyi', 'normal', 'acemi']) console.log(`  ${z.padEnd(6)}${oy.padEnd(7)}`, ozet(Array.from({ length: N }, () => oyna(i, z, oy))));
+  if (process.argv[4]) for (const t of Object.keys(HAYVANLAR)) console.log(`  hep ${t.padEnd(10)}`, ozet(Array.from({ length: 20 }, () => oyna(i, 'orta', 'iyi', [t]))));
+});

@@ -1,15 +1,17 @@
 // Oyunun kuralları. Çizim ve ses bilmez; olanları `olay` ile dışarı bildirir.
-import { HAYVANLAR, DUSMANLAR, DALGALAR, ZORLUKLAR, EN, BOY, DIKEY_BOY, YOL, EV, YERLER, EN_YUKSEK_SEVIYE } from './veri.js';
+import { HAYVANLAR, DUSMANLAR, BOLUMLER, YER_TURLERI, ZORLUKLAR, EN, BOY, DIKEY_BOY, EN_YUKSEK_SEVIYE, DAL_SEVIYESI } from './veri.js';
 
 const uzak = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export class Oyun {
-  constructor(zorluk = 'orta', dikey = false, olay = () => {}) {
+  constructor(zorluk = 'orta', dikey = false, olay = () => {}, bolum = 0) {
+    this.bolum = bolum;
+    this.b = BOLUMLER[bolum];
     this.zorluk = zorluk;
     this.olay = olay;
     const z = ZORLUKLAR[zorluk];
     this.kalp = this.enCokKalp = z.kalp;
-    this.para = z.para;
+    this.para = z.para + (this.b.ekPara || 0);
     this.dalga = 0;            // bitirilen ya da oynanan dalga
     this.durum = 'hazirlik';   // hazirlik | savas | kazandi | kaybetti
     this.sonsuz = false;
@@ -34,32 +36,35 @@ export class Oyun {
     const cevir = ([x, y]) => (dikey ? { x: y, y: (x * DIKEY_BOY) / EN } : { x, y });
     this.en = dikey ? BOY : EN;
     this.boy = dikey ? DIKEY_BOY : BOY;
-    const oran = this.yolBoyu;
-    this.yol = YOL.map(cevir);
-    this.ev = cevir(EV);
-    this.yerler = YERLER.map(cevir);
-    this.yolBoyu = 0;
-    this.parcalar = [];
-    for (let i = 1; i < this.yol.length; i++) {
-      const a = this.yol[i - 1], b = this.yol[i], u = uzak(a, b);
-      this.parcalar.push({ a, b, u, bas: this.yolBoyu });
-      this.yolBoyu += u;
-    }
-    for (const h of this.hayvanlar) Object.assign(h, this.yerler[h.yer]);
-    for (const d of this.dusmanlar) { d.yolda *= this.yolBoyu / oran; this.konumla(d); }
+    const eskiler = this.yollar;
+    this.ev = cevir(this.b.ev);
+    this.yerler = this.b.yerler.map((y) => ({ ...cevir(y), tur: y[2] }));
+    this.yollar = this.b.yollar.map((yol) => {
+      const nokta = yol.map(cevir), parcalar = [];
+      let boy = 0;
+      for (let i = 1; i < nokta.length; i++) {
+        const a = nokta[i - 1], b = nokta[i], u = uzak(a, b);
+        parcalar.push({ a, b, u, bas: boy });
+        boy += u;
+      }
+      return { nokta, parcalar, boy };
+    });
+    for (const h of this.hayvanlar) { h.x = this.yerler[h.yer].x; h.y = this.yerler[h.yer].y; }
+    for (const d of this.dusmanlar) { d.yolda *= this.yollar[d.yol].boy / eskiler[d.yol].boy; this.konumla(d); }
     this.atislar = [];
     this.goller = [];
     this.hediye = null;
   }
 
-  yolNoktasi(m) {
-    const p = this.parcalar.find((p) => m <= p.bas + p.u) || this.parcalar.at(-1);
+  yolNoktasi(m, yol = 0) {
+    const { parcalar } = this.yollar[yol];
+    const p = parcalar.find((p) => m <= p.bas + p.u) || parcalar.at(-1);
     const t = (m - p.bas) / p.u;
     return { x: p.a.x + (p.b.x - p.a.x) * t, y: p.a.y + (p.b.y - p.a.y) * t, yon: Math.sign(p.b.x - p.a.x) };
   }
 
   konumla(d) {
-    const n = this.yolNoktasi(d.yolda);
+    const n = this.yolNoktasi(d.yolda, d.yol);
     d.x = n.x; d.y = n.y;
     if (n.yon) d.yon = n.yon;
   }
@@ -71,24 +76,42 @@ export class Oyun {
     const v = HAYVANLAR[tur];
     if (!v || !this.yerler[yer] || !this.yerBos(yer) || this.para < v.fiyat) return null;
     this.para -= v.fiyat;
-    const h = { tur, yer, ...this.yerler[yer], seviye: 1, harcanan: v.fiyat, bekle: 0.3, sarj: 0, vurus: 9, yon: 1, dogum: this.zaman };
+    const h = { tur, yer, x: this.yerler[yer].x, y: this.yerler[yer].y, seviye: 1, dal: null, hedefleme: tur === 'baykus' ? 'guclu' : 'ilk', harcanan: v.fiyat, bekle: 0.3, sarj: 0, vurus: 9, yon: 1, dogum: this.zaman };
     this.hayvanlar.push(h);
     this.olay('kondu', h);
     return h;
   }
 
-  ozellik(h, seviye = h.seviye) {
-    const v = HAYVANLAR[h.tur], n = seviye - 1, k = 1.6 ** n;
-    return { hasar: v.hasar * k, zehir: (v.zehir || 0) * k, kat: k, hiz: v.hiz * 1.1 ** n, menzil: v.menzil * 1.07 ** n };
+  // Seviye, gelişim yolu, özel yer ve gözcü baykuş hesaba katılmış değerler
+  ozellik(h) {
+    const v = HAYVANLAR[h.tur], n = h.seviye - 1, k = 1.7 ** n, dal = h.dal && h.tur + h.dal;
+    const o = { hasar: v.hasar * k, zehir: (v.zehir || 0) * k, kat: k, hiz: v.hiz * 1.1 ** n, menzil: v.menzil * 1.06 ** n * (YER_TURLERI[this.yerler[h.yer].tur]?.menzil || 1),
+      patlama: v.patlama, zincir: v.zincir, hedefSayisi: v.hedefSayisi || 1, ucani: v.ucani, zirhDeler: !!v.zirhDeler };
+    if (dal === 'balikb') o.hedefSayisi = 3;
+    if (dal === 'armadilloa') o.hasar *= 1.8;
+    if (dal === 'pandaa') o.patlama *= 1.5;
+    if (dal === 'zurafaa') o.hedefSayisi = 5;
+    if (dal === 'zurafab') { o.hasar *= 1.6; o.zirhDeler = true; }
+    if (dal === 'timsaha') { o.hasar *= 1.6; o.zirhDeler = true; }
+    if (dal === 'timsahb') { o.menzil *= 1.5; o.ucani = true; }
+    if (dal === 'kelebeka') o.zincir = 8;
+    if (dal === 'baykusa') o.hasar *= 1.6;
+    if (this.gozcuVar(h)) { o.hasar *= 1.25; o.zehir *= 1.25; o.menzil *= 1.1; }
+    return o;
   }
+
+  gozcuVar(h) { return this.hayvanlar.some((b) => b !== h && b.tur === 'baykus' && b.dal === 'b' && uzak(b, h) < 270); }
 
   gelistirmeFiyati(h) {
-    return h.seviye >= EN_YUKSEK_SEVIYE ? null : Math.round((HAYVANLAR[h.tur].fiyat * (0.45 + 0.4 * h.seviye)) / 5) * 5;
+    return h.seviye >= EN_YUKSEK_SEVIYE ? null : Math.round((HAYVANLAR[h.tur].fiyat * [0, 0.9, 1.6, 2.6][h.seviye]) / 5) * 5;
   }
 
-  gelistir(h) {
+  dalGerekli(h) { return h.seviye === DAL_SEVIYESI - 1 && !h.dal; }
+
+  gelistir(h, dal) {
     const f = this.gelistirmeFiyati(h);
-    if (f === null || this.para < f) return false;
+    if (f === null || this.para < f || (this.dalGerekli(h) && !HAYVANLAR[h.tur].dallar[dal])) return false;
+    if (this.dalGerekli(h)) h.dal = dal;
     this.para -= f; h.harcanan += f; h.seviye++;
     this.olay('gelisti', h);
     return true;
@@ -105,31 +128,46 @@ export class Oyun {
 
   // ---- Dalgalar ----
   dalgaIcerigi(n) {
-    if (n <= DALGALAR.length) return DALGALAR[n - 1];
-    const e = n - DALGALAR.length; // sonsuz mod
-    const l = [['mini', 10 + e * 2, 0.4], ['kalem', 6 + e, 0.7], ['ucan', 5 + e, 0.7], ['pizza', 8 + e, 0.5], ['robot', 4 + e, 1.6]];
-    if (n % 5 === 0) l.push(['patron', Math.ceil(e / 5), 6]);
+    const { dalgalar } = this.b;
+    if (n <= dalgalar.length) return dalgalar[n - 1];
+    const e = n - dalgalar.length; // sonsuz mod
+    const havuz = [['pizza', 8 + e, 0.5], ['ucan', 6 + e, 0.7], ['kalkanli', 4 + e, 0.9], ['kutu', 3 + e, 1.2], ['kostebek', 4 + e, 0.9], ['kalem', 6 + e, 0.6]];
+    const l = [['robot', 4 + e, 1.4], havuz[n % 6], havuz[(n * 2 + 1) % 6], ['miknatis', 1 + Math.floor(e / 3), 2.5]];
+    if (e % 4 === 0) l.push([e % 8 === 0 ? 'kral' : 'patron', Math.ceil(e / 8), 6]);
     return l;
   }
+
+  // Dalgadaki her düşmanın hangi yoldan ve kaçıncı saniyede geleceği
+  dalgaPlani(n) {
+    const sayi = this.yollar.length, saat = Array(sayi).fill(0.4), plan = [];
+    for (const [tur, adet, ara, yol] of this.dalgaIcerigi(n)) {
+      if (yol === undefined) saat.fill(Math.max(...saat));
+      for (let i = 0; i < adet; i++) {
+        const y = yol ?? i % sayi;
+        plan.push({ t: saat[y], tur, yol: y });
+        if (yol === undefined) saat.fill(saat[y] + ara); else saat[y] += ara;
+      }
+      if (yol === undefined) saat.fill(saat[0] + 1.2); else saat[yol] += 1.2;
+    }
+    return plan.sort((a, b) => a.t - b.t);
+  }
+
+  siradakiYollar() { return new Set(this.dalgaPlani(this.dalga + 1).map((d) => d.yol)); }
 
   dalgaBaslat() {
     if (this.durum !== 'hazirlik') return false;
     this.dalga++;
     this.durum = 'savas';
-    let t = 0.4;
-    for (const [tur, adet, ara] of this.dalgaIcerigi(this.dalga)) {
-      for (let i = 0; i < adet; i++) { this.kuyruk.push({ t, tur }); t += ara; }
-      t += 1.2;
-    }
+    this.kuyruk = this.dalgaPlani(this.dalga);
     this.olay('dalga', this.dalga);
     return true;
   }
 
-  dusmanEkle(tur, yolda = 0) {
+  dusmanEkle(tur, yolda = 0, yol = 0) {
     const v = DUSMANLAR[tur], n = this.dalga;
-    const kat = ZORLUKLAR[this.zorluk].can * (1 + 0.14 * (n - 1)) * (n > 10 ? 1.13 ** (n - 10) : 1);
-    const can = v.can * (v.patron ? kat / 2.26 * (n > 10 ? 1.5 : 1) : kat);
-    const d = { id: this.kimlik++, tur, yolda, can, enCok: can, yavas: 0, dur: 0, dans: 0, zehir: 0, zehirSure: 0, sayac: 2, vuruldu: 9, yon: 1, evre: Math.random() * 6 };
+    const kat = ZORLUKLAR[this.zorluk].can * (1 + 0.11 * (n - 1) + 0.065 * (n - 1) ** 2) * (n > 12 ? 1.13 ** (n - 12) : 1);
+    const can = v.can * (v.patron ? kat / 7.2 : kat);
+    const d = { id: this.kimlik++, tur, yol, yolda, can, enCok: can, kalkan: v.kalkan || 0, yavas: 0, yavasKat: 0.55, dur: 0, dans: 0, zehir: 0, zehirSure: 0, yeralti: 0, sayac: v.kazar ? 2.5 : 2, cagri: v.cagirir ? 4 : 0, vuruldu: 9, yon: 1, evre: Math.random() * 6 };
     this.konumla(d);
     this.dusmanlar.push(d);
     return d;
@@ -138,7 +176,12 @@ export class Oyun {
   // ---- Hasar ----
   vur(d, hasar, zirhDeler = false) {
     if (d.oldu) return;
-    const zirh = zirhDeler ? 0 : DUSMANLAR[d.tur].zirh;
+    if (d.kalkan > 0) { // kalkan, gücüne bakmadan bir vuruşu tutar
+      d.kalkan--; d.vuruldu = 0;
+      this.olay('kalkan', d);
+      return;
+    }
+    const zirh = zirhDeler || d.eridi > 0 ? 0 : DUSMANLAR[d.tur].zirh;
     d.can -= Math.max(hasar * 0.3, hasar - zirh);
     d.vuruldu = 0;
     if (d.can <= 0) this.oldur(d);
@@ -146,51 +189,57 @@ export class Oyun {
 
   oldur(d) {
     d.oldu = true;
-    const p = DUSMANLAR[d.tur].para;
+    const { para: p, icinden } = DUSMANLAR[d.tur];
     this.para += p;
+    if (icinden) for (let i = 0; i < icinden[1]; i++) this.dusmanEkle(icinden[0], Math.max(12, d.yolda - i * 26), d.yol);
     this.olay('oldu', { ...d, para: p });
   }
 
+  vurulabilir(d) { return !d.oldu && d.yolda > 10 && !(d.yeralti > 0); }
+
   yakindakiler(n, r, ucani = true) {
-    return this.dusmanlar.filter((d) => !d.oldu && d.yolda > 10 && (ucani || !DUSMANLAR[d.tur].ucar) && uzak(d, n) <= r);
+    return this.dusmanlar.filter((d) => this.vurulabilir(d) && (ucani || !DUSMANLAR[d.tur].ucar) && uzak(d, n) <= r);
   }
 
   // ---- Normal atış ----
   atisYap(h) {
-    const v = HAYVANLAR[h.tur], o = this.ozellik(h);
-    const l = this.yakindakiler(h, o.menzil, v.ucani).sort((a, b) => b.yolda - a.yolda);
+    const o = this.ozellik(h), dal = h.tur + (h.dal || '');
+    const kalan = (d) => this.yollar[d.yol].boy - d.yolda;
+    const olcu = { ilk: (a, b) => kalan(a) - kalan(b), guclu: (a, b) => b.can - a.can, zayif: (a, b) => a.can - b.can }[h.hedefleme];
+    const l = this.yakindakiler(h, o.menzil, o.ucani).sort(olcu);
     if (!l.length) return false;
     const guc = this.gucSuresi > 0 ? 1.5 : 1, hasar = o.hasar * guc;
-    let hedef = l[0];
-    if (h.tur === 'semender') hedef = l.find((d) => d.zehirSure <= 0.5) || hedef;
-    if (h.tur === 'balik') hedef = l.find((d) => d.yavas <= 0.3) || hedef;
-    if (h.tur === 'baykus') hedef = l.reduce((a, b) => (b.can > a.can ? b : a));
+    // Balık ve semender, etkisi bitmemiş olanı atlayıp yenisini seçer
+    if (h.tur === 'semender') l.sort((a, b) => (a.zehirSure > 0.5) - (b.zehirSure > 0.5));
+    if (h.tur === 'balik') l.sort((a, b) => (a.yavas > 0.3) - (b.yavas > 0.3));
+    const hedef = l[0];
     h.vurus = 0;
     h.hedef = { x: hedef.x, y: hedef.y };
     if (Math.abs(hedef.x - h.x) > 6) h.yon = Math.sign(hedef.x - h.x);
     const bas = { x: h.x, y: h.y - 30 };
     switch (h.tur) {
-      case 'balik': this.atislar.push({ tip: 'baloncuk', ...bas, hedef, hiz: 330, hasar }); break;
-      case 'semender': this.atislar.push({ tip: 'zehir', ...bas, hedef, hiz: 380, hasar, zehir: o.zehir * guc }); break;
-      case 'zurafa': for (const d of l.slice(0, v.hedefSayisi)) this.atislar.push({ tip: 'yaprak', ...bas, hedef: d, hiz: 460, hasar }); break;
+      case 'balik': for (const d of l.slice(0, o.hedefSayisi)) this.atislar.push({ tip: 'baloncuk', ...bas, hedef: d, hiz: 330, hasar, buz: dal === 'balika' }); break;
+      case 'semender': this.atislar.push({ tip: 'zehir', ...bas, hedef, hiz: 380, hasar, zehir: o.zehir * guc, bulasir: dal === 'semendera', eritir: dal === 'semenderb' }); break;
+      case 'zurafa': for (const d of l.slice(0, o.hedefSayisi)) this.atislar.push({ tip: 'yaprak', ...bas, hedef: d, hiz: 460, hasar, zirhDeler: o.zirhDeler }); break;
       case 'panda': {
-        const s = 0.55, y = this.yolNoktasi(Math.min(this.yolBoyu, hedef.yolda + (hedef.dur > 0 ? 0 : DUSMANLAR[hedef.tur].hiz * s * 0.8)));
-        this.atislar.push({ tip: 'konfeti', ...bas, x0: bas.x, y0: bas.y, x1: y.x, y1: y.y, t: 0, sure: s, hasar, r: v.patlama });
+        const s = 0.55, y = this.yolNoktasi(Math.min(this.yollar[hedef.yol].boy, hedef.yolda + (hedef.dur > 0 ? 0 : DUSMANLAR[hedef.tur].hiz * s * 0.8)), hedef.yol);
+        this.atislar.push({ tip: 'konfeti', ...bas, x0: bas.x, y0: bas.y, x1: y.x, y1: y.y, t: 0, sure: s, hasar, r: o.patlama, yapiskan: dal === 'pandab' });
         break;
       }
       case 'armadillo': {
         const a = Math.atan2(hedef.y - h.y, hedef.x - h.x);
-        this.atislar.push({ tip: 'top', x: h.x, y: h.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, kalan: 0.95, hasar, r: 40, vurulan: new Set() });
+        this.atislar.push({ tip: 'top', x: h.x, y: h.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, kalan: 0.95, donus: dal === 'armadillob', hasar, r: 40, vurulan: new Set() });
         break;
       }
-      case 'timsah': this.vur(hedef, hasar); this.olay('isirik', { x: hedef.x, y: hedef.y, buyuk: false }); break;
+      case 'timsah': this.vur(hedef, hasar, o.zirhDeler); this.olay('isirik', { x: hedef.x, y: hedef.y, buyuk: false }); break;
       case 'kelebek': {
         const noktalar = [bas], vurulan = new Set();
         let d = hedef;
-        for (let i = 0; i < v.zincir && d; i++) {
+        for (let i = 0; i < o.zincir && d; i++) {
           vurulan.add(d); noktalar.push({ x: d.x, y: d.y - 20 });
           const son = d;
           this.vur(d, hasar * 0.88 ** i, true);
+          if (dal === 'kelebekb') d.dur = Math.max(d.dur, DUSMANLAR[d.tur].patron ? 0.1 : 0.4);
           d = this.yakindakiler(son, 125).filter((x) => !vurulan.has(x)).sort((a, b) => uzak(a, son) - uzak(b, son))[0];
         }
         this.olay('simsek', noktalar);
@@ -208,7 +257,7 @@ export class Oyun {
   gucKullan(h) {
     if (!this.gucHazir(h) || this.durum !== 'savas') return false;
     const o = this.ozellik(h), k = o.kat;
-    const hepsi = this.dusmanlar.filter((d) => !d.oldu && d.yolda > 10);
+    const hepsi = this.dusmanlar.filter((d) => this.vurulabilir(d));
     if (!hepsi.length) return false;
     const yakin = (c) => this.yakindakiler(h, o.menzil * c);
     let l;
@@ -218,11 +267,11 @@ export class Oyun {
         for (const d of l) { d.dur = Math.max(d.dur, DUSMANLAR[d.tur].patron ? 1.5 : 3); d.balon = d.dur; this.vur(d, 18 * k); }
         break;
       case 'armadillo':
-        this.atislar.push({ tip: 'devtop', yolda: this.yolBoyu - 40, x: this.ev.x, y: this.ev.y, hasar: 55 * k, r: 62, vurulan: new Set() });
+        this.yollar.forEach((y, yol) => this.atislar.push({ tip: 'devtop', yol, yolda: y.boy - 40, x: this.ev.x, y: this.ev.y, hasar: 55 * k, r: 62, vurulan: new Set() }));
         break;
       case 'semender': {
         const merkez = hepsi.map((d) => [d, this.yakindakiler(d, 110).length]).sort((a, b) => b[1] - a[1])[0][0];
-        const y = this.yolNoktasi(Math.min(this.yolBoyu, merkez.yolda + 35));
+        const y = this.yolNoktasi(Math.min(this.yollar[merkez.yol].boy, merkez.yolda + 35), merkez.yol);
         this.goller.push({ x: y.x, y: y.y, r: 115, kalan: 6, enCok: 6, hasar: 20 * k });
         break;
       }
@@ -257,7 +306,7 @@ export class Oyun {
 
   kahramanCagir() {
     if (!this.kahramanHazir()) return false;
-    for (const d of this.dusmanlar) d.dur = Math.max(d.dur, 3);
+    for (const d of this.dusmanlar) if (!(d.yeralti > 0)) d.dur = Math.max(d.dur, 3);
     this.kahraman = 45;
     this.olay('kahraman');
     return true;
@@ -300,7 +349,7 @@ export class Oyun {
     if (!this.hediye && (this.hediyeSayaci -= dt) <= 0) { this.hediyeSayaci = 24 + Math.random() * 10; this.hediyeGetir(); }
 
     for (const k of this.kuyruk) k.t -= dt;
-    while (this.kuyruk.length && this.kuyruk[0].t <= 0) this.dusmanEkle(this.kuyruk.shift().tur);
+    while (this.kuyruk.length && this.kuyruk[0].t <= 0) { const k = this.kuyruk.shift(); this.dusmanEkle(k.tur, 0, k.yol); }
 
     for (const d of [...this.dusmanlar]) if (!d.oldu) this.dusmanAdimi(d, dt);
     for (const g of this.goller) {
@@ -311,8 +360,9 @@ export class Oyun {
 
     const hizKat = this.gucSuresi > 0 ? 2 : 1;
     for (const h of this.hayvanlar) {
-      h.sarj = Math.min(HAYVANLAR[h.tur].guc.sure, h.sarj + dt * hizKat);
-      h.bekle -= dt * hizKat;
+      h.sarj = Math.min(HAYVANLAR[h.tur].guc.sure, h.sarj + dt * hizKat * (YER_TURLERI[this.yerler[h.yer].tur]?.sarj || 1));
+      h.bozuk = this.dusmanlar.some((d) => DUSMANLAR[d.tur].bozar && !d.oldu && !d.dur && uzak(d, h) < DUSMANLAR[d.tur].bozar);
+      h.bekle -= dt * hizKat * (h.bozuk ? 0.45 : 1);
       if (h.bekle <= 0) h.bekle = this.atisYap(h) ? 1 / this.ozellik(h).hiz : 0.1;
       if (this.otoGuc && this.gucHazir(h) && this.yakindakiler(h, this.ozellik(h).menzil).length) this.gucKullan(h);
     }
@@ -325,27 +375,31 @@ export class Oyun {
   dusmanAdimi(d, dt) {
     const v = DUSMANLAR[d.tur];
     d.vuruldu += dt;
-    for (const s of ['yavas', 'dur', 'dans', 'zehirSure', 'balon']) d[s] = Math.max(0, (d[s] || 0) - dt);
+    for (const s of ['yavas', 'dur', 'dans', 'zehirSure', 'balon', 'eridi']) d[s] = Math.max(0, (d[s] || 0) - dt);
     if (d.zehirSure > 0 && d.zehir) { d.can -= d.zehir * dt; if (d.can <= 0) return this.oldur(d); }
     if (d.zehirSure <= 0) d.zehir = 0;
-    if ((d.sayac -= dt) <= 0) {
-      if (v.iyilestirir) {
-        d.sayac = 2.5;
-        const l = this.yakindakiler(d, 100).filter((x) => x !== d && x.can < x.enCok);
-        for (const x of l) x.can = Math.min(x.enCok, x.can + Math.min(30, x.enCok * 0.1));
-        if (l.length) this.olay('iyilesti', { x: d.x, y: d.y });
-      } else if (v.patron) {
-        d.sayac = 7;
-        for (let i = 1; i <= 3; i++) this.dusmanEkle('mini', Math.max(0, d.yolda - i * 28));
-        this.olay('patronCagirdi', d);
-      } else d.sayac = 99;
+    if (v.iyilestirir && (d.sayac -= dt) <= 0) {
+      d.sayac = 2.5;
+      const l = this.yakindakiler(d, 100).filter((x) => x !== d && x.can < x.enCok);
+      for (const x of l) x.can = Math.min(x.enCok, x.can + Math.min(30, x.enCok * 0.1));
+      if (l.length) this.olay('iyilesti', { x: d.x, y: d.y });
+    }
+    if (v.cagirir && (d.cagri -= dt) <= 0) {
+      const [tur, adet, sure] = v.cagirir;
+      d.cagri = sure;
+      for (let i = 1; i <= adet; i++) this.dusmanEkle(tur, Math.max(0, d.yolda - i * 28), d.yol);
+      this.olay('patronCagirdi', d);
+    }
+    if (v.kazar && !d.dur && !d.dans) {
+      if (d.yeralti > 0) { if ((d.yeralti -= dt) <= 0) { d.yeralti = 0; d.sayac = 3; this.olay('kazdi', d); } }
+      else if ((d.sayac -= dt) <= 0) { d.yeralti = 2; this.olay('kazdi', d); }
     }
     let hiz = v.hiz;
     if (d.dans > 0) hiz *= -0.6;
     else if (d.dur > 0) hiz = 0;
-    else if (d.yavas > 0) hiz *= v.patron ? 0.8 : 0.55;
+    else if (d.yavas > 0) hiz *= v.patron ? 0.8 : d.yavasKat;
     d.yolda = Math.max(0, d.yolda + hiz * dt);
-    if (d.yolda >= this.yolBoyu) {
+    if (d.yolda >= this.yollar[d.yol].boy) {
       d.oldu = true;
       this.kalp -= v.zarar;
       this.olay('eveGirdi', d);
@@ -359,10 +413,13 @@ export class Oyun {
         a.aci = Math.atan2(h.y - a.y, h.x - a.x);
         if (u > m) { a.x += Math.cos(a.aci) * m; a.y += Math.sin(a.aci) * m; continue; }
         a.bitti = true;
-        if (a.hedef.oldu) continue;
-        if (a.tip === 'baloncuk') a.hedef.yavas = 1.8;
-        if (a.tip === 'zehir') { a.hedef.zehir = Math.max(a.hedef.zehir, a.zehir); a.hedef.zehirSure = 3; }
-        this.vur(a.hedef, a.hasar);
+        if (!this.vurulabilir(a.hedef)) continue;
+        if (a.tip === 'baloncuk') this.yavaslat(a.hedef, a.buz ? 3 : 1.8, a.buz ? 0.32 : 0.55);
+        if (a.tip === 'zehir') for (const d of a.bulasir ? this.yakindakiler(a.hedef, 80) : [a.hedef]) {
+          d.zehir = Math.max(d.zehir, a.zehir); d.zehirSure = 3;
+          if (a.eritir) { d.eridi = 3; d.kalkan = Math.max(0, d.kalkan - 3); }
+        }
+        this.vur(a.hedef, a.hasar, a.zirhDeler);
         this.olay('carpti', { tip: a.tip, x: h.x, y: h.y });
       } else if (a.tip === 'konfeti') {
         a.t += dt / a.sure;
@@ -371,16 +428,19 @@ export class Oyun {
         a.y = a.y0 + (a.y1 - a.y0) * t - Math.sin(t * Math.PI) * 90;
         if (t >= 1) {
           a.bitti = true;
-          for (const d of this.yakindakiler({ x: a.x1, y: a.y1 }, a.r)) this.vur(d, a.hasar);
+          for (const d of this.yakindakiler({ x: a.x1, y: a.y1 }, a.r)) { this.vur(d, a.hasar); if (a.yapiskan) this.yavaslat(d, 1.6, 0.5); }
           this.olay('carpti', { tip: 'konfeti', x: a.x1, y: a.y1, r: a.r });
         }
       } else { // armadillo topları
         if (a.tip === 'devtop') {
           a.yolda -= 420 * dt;
-          if (a.yolda <= 0) a.bitti = true; else Object.assign(a, this.yolNoktasi(a.yolda));
+          if (a.yolda <= 0) a.bitti = true; else Object.assign(a, this.yolNoktasi(a.yolda, a.yol));
         } else {
           a.x += a.vx * dt; a.y += a.vy * dt;
-          if ((a.kalan -= dt) <= 0) a.bitti = true;
+          if ((a.kalan -= dt) <= 0) {
+            if (a.donus) Object.assign(a, { donus: false, kalan: 0.95, vx: -a.vx, vy: -a.vy, vurulan: new Set() });
+            else a.bitti = true;
+          }
         }
         for (const d of this.yakindakiler(a, a.r, false)) if (!a.vurulan.has(d)) {
           a.vurulan.add(d);
@@ -392,12 +452,17 @@ export class Oyun {
     this.atislar = this.atislar.filter((a) => !a.bitti);
   }
 
+  yavaslat(d, sure, kat) {
+    if (d.yavas > 0 && d.yavasKat < kat) return; // daha güçlü yavaşlatma sürüyor
+    d.yavas = Math.max(d.yavas, sure); d.yavasKat = kat;
+  }
+
   dalgaBitti() {
     const odul = 25 + Math.min(this.dalga, 12) * 6;
     this.para += odul;
     this.gucSuresi = 0;
     this.goller = [];
-    if (this.dalga === DALGALAR.length && !this.sonsuz) { this.durum = 'kazandi'; this.olay('kazandi'); return; }
+    if (this.dalga === this.b.dalgalar.length && !this.sonsuz) { this.durum = 'kazandi'; this.olay('kazandi'); return; }
     this.durum = 'hazirlik';
     this.olay('dalgaBitti', odul);
   }
@@ -406,13 +471,13 @@ export class Oyun {
 
   // ---- Kayıt: sadece dalga aralarında alınır ----
   kaydet() {
-    return { zorluk: this.zorluk, dalga: this.dalga, para: this.para, kalp: this.kalp, sonsuz: this.sonsuz, otoGuc: this.otoGuc,
-      hayvanlar: this.hayvanlar.map(({ tur, yer, seviye, harcanan, sarj }) => ({ tur, yer, seviye, harcanan, sarj })) };
+    return { surum: 2, bolum: this.bolum, zorluk: this.zorluk, dalga: this.dalga, para: this.para, kalp: this.kalp, sonsuz: this.sonsuz, otoGuc: this.otoGuc,
+      hayvanlar: this.hayvanlar.map(({ tur, yer, seviye, dal, hedefleme, harcanan, sarj }) => ({ tur, yer, seviye, dal, hedefleme, harcanan, sarj })) };
   }
 
   yukle(k) {
     for (const a of ['dalga', 'para', 'kalp', 'sonsuz', 'otoGuc']) this[a] = k[a];
     this.hayvanlar = k.hayvanlar.filter((h) => HAYVANLAR[h.tur] && this.yerler[h.yer])
-      .map((h) => ({ ...h, ...this.yerler[h.yer], bekle: 0.3, vurus: 9, yon: 1, dogum: -9 }));
+      .map((h) => ({ ...h, x: this.yerler[h.yer].x, y: this.yerler[h.yer].y, bekle: 0.3, vurus: 9, yon: 1, dogum: -9 }));
   }
 }

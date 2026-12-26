@@ -1,5 +1,5 @@
 // Ekran düğmeleri, dokunma, kayıt ve ana döngü.
-import { HAYVANLAR, DUSMANLAR, DALGALAR, ZORLUKLAR } from './veri.js';
+import { HAYVANLAR, DUSMANLAR, BOLUMLER, YER_TURLERI, ZORLUKLAR } from './veri.js';
 import { Oyun } from './oyun.js';
 import { Cizer, resimleriYukle, resimYolu } from './cizim.js';
 import { cal, sesiUyandir, sesAcikMi, sesDegistir } from './ses.js';
@@ -9,7 +9,7 @@ const tuval = $('tuval'), panel = $('panel'), perde = $('perde');
 const cizer = new Cizer(tuval);
 const ADIM = 1 / 60;
 let oyun = null, hiz = 1, durdu = true, birikim = 0, onceki = 0, panelImza = '';
-let basili = false;
+let basili = false, seciliBolum = 0, bilgiTur = null, onizlemeAcik = true;
 let secim = { yer: null, tur: null, hayvan: null };
 
 const oku = (a) => { try { return JSON.parse(localStorage.getItem(a)); } catch { return null; } };
@@ -17,15 +17,20 @@ const yaz = (a, v) => { try { localStorage.setItem(a, JSON.stringify(v)); } catc
 const dikeyMi = () => matchMedia('(orientation: portrait)').matches;
 
 // ---- Oyun başlatma ve kayıt ----
-function yeniOyun(zorluk, kayit) {
-  oyun = new Oyun(zorluk, dikeyMi(), olay);
+function yeniOyun(zorluk, kayit, bolum = kayit?.bolum ?? seciliBolum) {
+  oyun = new Oyun(zorluk, dikeyMi(), olay, bolum);
   if (kayit) oyun.yukle(kayit);
+  onizlemeImza = '';
+  bilgiTur = null;
+  onizlemeAcik = true;
   secim = { yer: null, tur: null, hayvan: null };
   $('oto').setAttribute('aria-pressed', oyun.otoGuc);
   boyutla();
   kaydet();
   pencereKapat();
 }
+const kayitOku = () => { const k = oku('hs-kayit'); return k?.surum === 2 && BOLUMLER[k.bolum] ? k : null; }; // eski haritanın kayıtları uymaz
+const rekorAdi = (bolum, z) => (bolum ? `${bolum + 1}-${z}` : z);
 const kaydet = () => { if (oyun.durum === 'hazirlik') yaz('hs-kayit', oyun.kaydet()); };
 
 function olay(tip, v) {
@@ -34,6 +39,8 @@ function olay(tip, v) {
   if (tip === 'eveGirdi') { const s = $('kalp').parentElement; s.classList.remove('salla'); void s.offsetWidth; s.classList.add('salla'); }
   if (['kondu', 'gelisti', 'satildi', 'dalgaBitti'].includes(tip)) kaydet();
   if (tip === 'dalgaBitti') {
+    onizlemeAcik = true;
+    bilgiTur = null;
     rekorYaz();
     cizer.yazi(oyun.en / 2, oyun.boy * 0.42, `Dalga bitti! +${v}`, '#ffe14d', 2, 50);
   }
@@ -42,7 +49,8 @@ function olay(tip, v) {
 }
 function rekorYaz() {
   const r = oku('hs-rekor') || {};
-  r[oyun.zorluk] = Math.max(r[oyun.zorluk] || 0, oyun.dalga);
+  const ad = rekorAdi(oyun.bolum, oyun.zorluk);
+  r[ad] = Math.max(r[ad] || 0, oyun.dalga);
   yaz('hs-rekor', r);
 }
 
@@ -57,32 +65,37 @@ function boyutla() {
   cizer.boyutla(oyun, o * Math.min(2, devicePixelRatio || 1));
 }
 
+const panelSecmeli = (h) => oyun.dalGerekli(h) && !(oyun.gucHazir(h) && oyun.durum === 'savas');
+
 // ---- Alt/yan panel: dükkân ya da seçili hayvan ----
 function panelCiz(zorla = false) {
   const h = secim.hayvan;
   const imza = h
-    ? `h${h.yer}-${h.seviye}-${oyun.para >= (oyun.gelistirmeFiyati(h) ?? 0)}-${oyun.gucHazir(h)}-${oyun.durum}`
-    : `d${secim.tur}-${secim.yer}-${Object.values(HAYVANLAR).map((v) => +(oyun.para >= v.fiyat)).join('')}-${Math.min(3, oyun.hayvanlar.length)}-${oyun.dalga > 2}`;
+    ? `h${h.yer}-${h.seviye}-${oyun.para >= (oyun.gelistirmeFiyati(h) ?? 0)}-${oyun.gucHazir(h)}-${oyun.durum}-${h.hedefleme}-${oyun.gozcuVar(h)}`
+    : `d${secim.tur}-${secim.yer}-${Object.values(HAYVANLAR).map((v) => +(oyun.para >= v.fiyat)).join('')}`;
   if (!zorla && (imza === panelImza || basili)) return; // basılıyken yenilersek dokunuş boşa gider
   panelImza = imza;
   if (h) {
     const v = HAYVANLAR[h.tur], f = oyun.gelistirmeFiyati(h);
-    panel.innerHTML = `<div class="secili"><img src="${resimYolu(h.tur)}" alt=""><div><h2>${v.ad}</h2><div class="seviye">Seviye ${h.seviye} / 4</div></div>
-      <div class="bilgi"><p>${v.atis}</p><p><b>${v.guc.ad}:</b> ${v.guc.yazi}</p></div>
+    const dal = v.dallar[h.dal], ozel = YER_TURLERI[oyun.yerler[h.yer].tur], az = oyun.para < f ? 'disabled' : '';
+    const guclendir = f === null ? '<button disabled>En güçlü!</button>'
+      : oyun.dalGerekli(h) ? `<div class="dallar">${['a', 'b'].map((d) => `<button class="dal ${d}" data-is="gelistir" data-dal="${d}" ${az}><b>${v.dallar[d].ad}</b><small>${v.dallar[d].yazi}</small><span class="fiyat">${f}</span></button>`).join('')}</div>`
+      : `<button class="ana" data-is="gelistir" ${az}>Güçlendir <span class="fiyat">${f}</span></button>`;
+    panel.innerHTML = `<div class="secili ${panelSecmeli(h) ? 'secmeli' : ''}"><img src="${resimYolu(h.tur)}" alt=""><div><h2>${v.ad}</h2><div class="seviye">Seviye ${h.seviye} / 4${dal ? `, ${dal.ad}` : ''}</div></div>
+      <div class="bilgi"><p>${dal ? dal.yazi : v.atis}</p><p><b>${v.guc.ad}:</b> ${v.guc.yazi}</p>${ozel ? `<p><b>${ozel.ad}:</b> ${ozel.yazi}</p>` : ''}</div>
       <div class="dugmeler">
-        ${oyun.gucHazir(h) && oyun.durum === 'savas' ? '<button class="ana" data-is="guc">Gücü kullan!</button>' : f === null ? '<button disabled>En güçlü!</button>' : `<button class="ana" data-is="gelistir" ${oyun.para < f ? 'disabled' : ''}>Güçlendir <span class="fiyat">${f}</span></button>`}
+        ${oyun.gucHazir(h) && oyun.durum === 'savas' ? '<button class="ana" data-is="guc">Gücü kullan!</button>' : guclendir}
+        <button class="genis" data-is="hedef">Hedef: ${{ ilk: 'en öndeki', guclu: 'en güçlü', zayif: 'en zayıf' }[h.hedefleme]}</button>
         <button data-is="sat">Sat <span class="fiyat">${oyun.satisFiyati(h)}</span></button>
         <button data-is="kapat">Geri</button>
       </div></div>`;
     return;
   }
   const kay = panel.querySelector('.dukkan')?.scrollLeft || 0;
-  const v = HAYVANLAR[secim.tur];
+  const v = HAYVANLAR[secim.tur], ozelYer = YER_TURLERI[oyun.yerler[secim.yer]?.tur];
   const ipucu = v ? `<b>${v.ad}:</b> ${v.atis} ${secim.yer === null ? 'Koymak için bir kütüğe dokun.' : ''}`
-    : secim.yer !== null ? 'Buraya hangi hayvan gelsin? Birini seç.'
-    : oyun.hayvanlar.length > 2 && oyun.dalga > 2 ? ''
-    : oyun.hayvanlar.length ? 'Güçlendirmek için hayvana dokun. Üstünde yıldız çıkınca dokun, özel gücünü kullansın!'
-    : 'Önce bir hayvan seç, sonra haritada bir kütüğe dokun.';
+    : secim.yer !== null ? `${ozelYer ? `<b>${ozelYer.ad}:</b> ${ozelYer.yazi}` : 'Buraya hangi hayvan gelsin?'} Birini seç.`
+    : '';
   panel.innerHTML = `<div class="dukkan">${Object.entries(HAYVANLAR).map(([t, a]) =>
     `<button class="kart ${oyun.para < a.fiyat ? 'pahali' : ''}" data-tur="${t}" aria-pressed="${secim.tur === t}"><img src="${resimYolu(t)}" alt="" draggable="false"><span class="ad">${a.ad}</span><span class="fiyat">${a.fiyat}</span></button>`).join('')}</div>${ipucu && `<div class="ipucu">${ipucu}</div>`}`;
   panel.querySelector('.dukkan').scrollLeft = kay;
@@ -93,7 +106,7 @@ function ustuCiz() {
   const no = oyun.dalga + (oyun.durum === 'hazirlik' ? 1 : 0);
   yazdir('kalp', oyun.kalp);
   yazdir('para', oyun.para);
-  yazdir('dalga', oyun.sonsuz ? no : `${no}/${DALGALAR.length}`);
+  yazdir('dalga', oyun.sonsuz ? no : `${no}/${oyun.b.dalgalar.length}`);
   const b = $('baslat'), hazir = oyun.durum === 'hazirlik';
   b.disabled = !hazir;
   b.classList.toggle('bekliyor', hazir && oyun.hayvanlar.length > 0);
@@ -101,8 +114,31 @@ function ustuCiz() {
   $('kahraman').disabled = !oyun.kahramanHazir();
   yazdir('kahramanYazi', oyun.kahraman > 0 ? Math.ceil(oyun.kahraman) : 'Durdur!');
   if (secim.hayvan && !oyun.hayvanlar.includes(secim.hayvan)) secim.hayvan = null;
+  onizlemeCiz();
   panelCiz();
 }
+
+// Dalga aralarında sıradaki düşmanları gösterir ki hazırlık yapılabilsin
+let onizlemeImza = '';
+function onizlemeCiz() {
+  const kutu = $('onizleme'), n = oyun.dalga + 1, goster = oyun.durum === 'hazirlik' && secim.yer === null && !secim.tur && !secim.hayvan;
+  const ipucu = !oyun.hayvanlar.length ? 'Önce bir hayvan seç, sonra haritada bir kütüğe dokun.' : n < 4 ? 'Güçlendirmek için hayvana dokun. Üstünde yıldız çıkınca dokun, özel gücünü kullansın!' : '';
+  const imza = `${goster}-${onizlemeAcik}-${oyun.bolum}-${n}-${bilgiTur}-${ipucu}`;
+  if (imza === onizlemeImza) return;
+  onizlemeImza = imza;
+  kutu.hidden = !goster;
+  if (!goster) return;
+  if (!onizlemeAcik) { kutu.innerHTML = '<button class="ac" data-ac>Gelen düşmanlar</button>'; return; }
+  const sayilar = oyun.yollar.map(() => ({}));
+  for (const d of oyun.dalgaPlani(n)) sayilar[d.yol][d.tur] = (sayilar[d.yol][d.tur] || 0) + 1;
+  const eski = new Set();
+  for (let i = 1; i < n; i++) for (const [t] of oyun.dalgaIcerigi(i)) eski.add(t);
+  const yeni = oyun.dalgaIcerigi(n).map(([t]) => t).find((t) => !eski.has(t));
+  const bilgi = bilgiTur && sayilar.some((s) => s[bilgiTur]) ? bilgiTur : yeni;
+  const yolAdi = oyun.dikey ? ['Sol yol', 'Sağ yol'] : ['Üst yol', 'Alt yol'];
+  kutu.innerHTML = `<div class="gelenler">${sayilar.map((s, i) => (Object.keys(s).length ? `<div class="sira">${sayilar.length > 1 ? `<b>${yolAdi[i]}</b>` : '<b>Gelenler</b>'}${Object.entries(s).map(([t, a]) => `<button data-bilgi="${t}" class="${t === bilgi ? 'secik' : ''}" aria-label="${DUSMANLAR[t].ad}, ${a} tane"><img src="${resimYolu(DUSMANLAR[t].resim || t)}" alt="">${a}</button>`).join('')}</div>` : '')).join('')}</div>${bilgi ? `<p>${bilgi === yeni ? '<em>Yeni!</em> ' : ''}<b>${DUSMANLAR[bilgi].ad}:</b> ${DUSMANLAR[bilgi].yazi}</p>` : ''}${ipucu && `<p class="nasil">${ipucu}</p>`}`;
+}
+$('onizleme').addEventListener('click', (e) => { const b = e.target.closest('[data-bilgi]'); if (b) bilgiTur = b.dataset.bilgi; else onizlemeAcik = !onizlemeAcik; });
 
 // ---- Dokunma ----
 function koy(tur, yer) {
@@ -121,6 +157,7 @@ function yakinYer(n, r = 62) {
 tuval.addEventListener('pointerdown', (e) => {
   sesiUyandir();
   if (durdu) return;
+  onizlemeAcik = false; // harita açılsın
   const n = haritaNoktasi(e), g = oyun.hediye;
   if (g && Math.hypot(g.x - n.x, g.y - n.y) < 80) return oyun.hediyeAl();
   // önce güç yıldızı, sonra gövde
@@ -168,7 +205,8 @@ panel.addEventListener('click', (e) => {
     const t = k.dataset.tur;
     if (secim.yer !== null) koy(t, secim.yer);
     else secim = { yer: null, tur: secim.tur === t ? null : t, hayvan: null };
-  } else if (is === 'gelistir') { if (!oyun.gelistir(secim.hayvan)) cal('olmaz'); }
+  } else if (is === 'gelistir') { if (!oyun.gelistir(secim.hayvan, e.target.closest('[data-is]').dataset.dal)) cal('olmaz'); }
+  else if (is === 'hedef') { const h = secim.hayvan, l = ['ilk', 'guclu', 'zayif']; h.hedefleme = l[(l.indexOf(h.hedefleme) + 1) % 3]; kaydet(); }
   else if (is === 'guc') { if (!oyun.gucKullan(secim.hayvan)) cizer.yazi(secim.hayvan.x, secim.hayvan.y - 60, 'Yakında düşman yok', '#fff', 1); }
   else if (is === 'sat') oyun.sat(secim.hayvan);
   else if (is === 'kapat') secim = { yer: null, tur: null, hayvan: null };
@@ -197,20 +235,22 @@ function pencere(html, isler) {
 function pencereKapat() { perde.hidden = true; $('oyun').inert = false; durdu = false; onceki = performance.now(); birikim = 0; }
 
 function acilisPenceresi() {
-  const k = oku('hs-kayit'), r = oku('hs-rekor') || {};
-  const sinir = (z) => (r[z] ? `En iyi: ${r[z]}. dalga` : { kolay: 'İlk kez oynayanlara', orta: 'Biraz düşünmek lazım', zor: 'Ustalara' }[z]);
-  pencere(`<h1>Hayvan Savaşı</h1><p>Robotlar hayvanların evlerine saldırıyor. Hayvanları yol kenarına yerleştir, evleri koru!</p>
+  const k = kayitOku(), r = oku('hs-rekor') || {};
+  const sinir = (z) => { const n = r[rekorAdi(seciliBolum, z)]; return n ? `En iyi: ${n}. dalga` : { kolay: 'İlk kez oynayanlara', orta: 'Plan yapmak lazım', zor: 'Ustalara' }[z]; };
+  const kucukHarita = (b) => `<svg viewBox="0 0 1280 720" aria-hidden="true"><rect width="1280" height="720" fill="${b.renk.zemin}"/>${b.yollar.map((y) => `<polyline points="${y.join(' ')}" fill="none" stroke="${b.renk.yol[0]}" stroke-width="80" stroke-linejoin="round"/>`).join('')}${b.yerler.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="30" fill="#8a5a3a"/>`).join('')}<path d="M1100 ${b.ev[1] + 60}v-90l75-65 75 65v90z" fill="#e8434a"/></svg>`;
+  pencere(`<h1>Hayvan Savaşı</h1><p>Robotlar hayvanların evlerine saldırıyor. Az yerin var: hangi hayvanı nereye koyacağını iyi düşün!</p>
     <div class="kadro">${['balik', 'zurafa', 'panda', 'timsah', 'baykus', 'kelebek'].map((t) => `<img src="${resimYolu(t)}" alt="${HAYVANLAR[t].ad}">`).join('')}</div>
-    ${k ? `<div class="secenek"><button class="ana" data-is="devam">Devam et<small>${ZORLUKLAR[k.zorluk].ad}, ${k.dalga + 1}. dalga</small></button></div>` : ''}
-    <div class="secenek">${Object.entries(ZORLUKLAR).map(([z, v]) => `<button class="${z[0]}" data-is="yeni" data-z="${z}">${k ? 'Yeni: ' : ''}${v.ad}<small>${sinir(z)}</small></button>`).join('')}</div>
+    ${k ? `<div class="secenek"><button class="ana" data-is="devam">Devam et<small>${BOLUMLER[k.bolum].ad}, ${ZORLUKLAR[k.zorluk].ad}, ${k.dalga + 1}. dalga</small></button></div>` : ''}
+    <div class="bolumler">${BOLUMLER.map((b, i) => `<button data-is="bolum" data-b="${i}" aria-pressed="${i === seciliBolum}">${kucukHarita(b)}<span>${i + 1}. ${b.ad}<small>${b.yazi}</small></span></button>`).join('')}</div>
+    <div class="secenek">${Object.entries(ZORLUKLAR).map(([z, v]) => `<button class="${z[0]}" data-is="yeni" data-z="${z}">${v.ad}<small>${sinir(z)}</small></button>`).join('')}</div>
     <div class="secenek"><button data-is="album">Karakterler ve güçleri</button></div>`,
-  { devam: () => yeniOyun(k.zorluk, k), yeni: (b) => yeniOyun(b.dataset.z), album: () => albumPenceresi(acilisPenceresi) });
+  { devam: () => yeniOyun(k.zorluk, k), bolum: (b) => { seciliBolum = +b.dataset.b; acilisPenceresi(); }, yeni: (b) => yeniOyun(b.dataset.z), album: () => albumPenceresi(acilisPenceresi) });
 }
 
 function albumPenceresi(geri) {
-  const kart = (r, ad, yazi, ek = '') => `<article><img src="${resimYolu(r)}" alt=""><div><h3>${ad}</h3>${yazi}${ek && ` <em>${ek}</em>`}</div></article>`;
+  const kart = (r, ad, yazi, ek = '', son = '') => `<article><img src="${resimYolu(r)}" alt=""><div><h3>${ad}</h3>${yazi}${ek && ` <em>${ek}</em>`}${son}</div></article>`;
   pencere(`<div class="secenek geri"><button class="ana" data-is="geri">Geri dön</button></div><h2>Ev koruyucuları</h2><div class="album">
-    ${Object.entries(HAYVANLAR).map(([t, v]) => kart(t, v.ad, v.atis, `${v.guc.ad}: ${v.guc.yazi}`)).join('')}</div>
+    ${Object.entries(HAYVANLAR).map(([t, v]) => kart(t, v.ad, v.atis, `Özel güç: ${v.guc.yazi}`, `<small>3. seviyede seç: <b>${v.dallar.a.ad}</b> ya da <b>${v.dallar.b.ad}</b></small>`)).join('')}</div>
     <h2>Yardımcılar</h2><div class="album">
     ${kart('karpuz', 'Karpuz', 'Arada uçarak geçer. Dokunursan bütün hayvanlar 9 saniye çok hızlı ve güçlü olur.')}
     ${kart('manti', 'Sıcak Mantı', 'Evler zarar görünce gelebilir. Dokunursan 3 kalp verir.')}
@@ -227,15 +267,16 @@ function duraklatPenceresi() {
 
 function kazandiPenceresi() {
   localStorage.removeItem('hs-kayit');
-  pencere(`<h1>Evler kurtuldu!</h1><p>Dev Bıyıklı Robot yenildi, ${oyun.kalp} kalp kaldı. Hayvanlar parti yapıyor.</p>
+  const sonraki = BOLUMLER[oyun.bolum + 1];
+  pencere(`<h1>Evler kurtuldu!</h1><p>${sonraki ? 'Dev Bıyıklı Robot yenildi' : 'Kalem Kral yenildi'}, ${oyun.kalp} kalp kaldı. ${sonraki ? 'Ama robotlar şimdi iki yoldan geliyor!' : 'Hayvanlar parti yapıyor.'}</p>
     <div class="kadro">${Object.keys(HAYVANLAR).slice(0, 6).map((t) => `<img src="${resimYolu(t)}" alt="">`).join('')}</div>
-    <div class="secenek"><button class="ana" data-is="sonsuz">Sonsuz mod<small>Dalgalar hiç bitmez</small></button><button data-is="menu">Ana menü</button></div>`,
-  { sonsuz: () => { oyun.sonsuzaGec(); pencereKapat(); kaydet(); }, menu: acilisPenceresi });
+    <div class="secenek">${sonraki ? `<button class="ana" data-is="sonraki">${oyun.bolum + 2}. bölüme geç<small>${sonraki.ad}</small></button>` : ''}<button ${sonraki ? '' : 'class="ana"'} data-is="sonsuz">Sonsuz mod<small>Dalgalar hiç bitmez</small></button><button data-is="menu">Ana menü</button></div>`,
+  { sonraki: () => { seciliBolum = oyun.bolum + 1; yeniOyun(oyun.zorluk, null, seciliBolum); }, sonsuz: () => { oyun.sonsuzaGec(); pencereKapat(); kaydet(); }, menu: acilisPenceresi });
 }
 
 function kaybettiPenceresi() {
-  const k = oku('hs-kayit');
-  pencere(`<h2>Robotlar eve girdi!</h2><p>${oyun.dalga}. dalgaya kadar dayandın. Aynı dalgayı 60 para yardımla tekrar deneyebilirsin. Yerleri ve hayvanları değiştirmeyi dene.</p>
+  const k = kayitOku();
+  pencere(`<h2>Robotlar eve girdi!</h2><p>${oyun.dalga}. dalgaya kadar dayandın. Aynı dalgayı 60 para yardımla tekrar deneyebilirsin. Gelen düşmanlara bakıp hayvanları ya da yerlerini değiştirmeyi dene.</p>
     <div class="secenek">${k ? '<button class="ana" data-is="tekrar">Bu dalgayı tekrar dene</button>' : ''}<button data-is="menu">Ana menü</button></div>`,
   { tekrar: () => yeniOyun(k.zorluk, { ...k, para: k.para + 60, kalp: Math.max(k.kalp, 5) }), menu: acilisPenceresi });
 }

@@ -9,13 +9,13 @@ Telefon, tablet ve bilgisayarda tarayıcıdan açılır, kurulum gerekmez. İler
 ## Nasıl oynanır
 
 1. Bir hayvan seç, sonra yol kenarındaki kütüğe dokun (ya da kartı sürükle).
-2. Dalgayı başlat. Yok edilen düşmanlar para bırakır.
-3. Hayvana dokunup güçlendir. Üstünde yıldız çıkınca dokun, özel gücünü kullansın.
+2. Gelen düşmanlara bak, ona göre hazırlan ve dalgayı başlat. Yok edilen düşmanlar para bırakır.
+3. Hayvana dokunup güçlendir; 3. seviyede iki gelişim yolundan birini seç. Üstünde yıldız çıkınca dokun, özel gücünü kullansın.
 4. Karpuz geçerse yakala: bütün hayvanlar bir süre hızlanır.
 
 ## Değiştirmek için
 
-- `js/veri.js`: isimler, güçler, fiyatlar, dalgalar, harita
+- `js/veri.js`: isimler, güçler, fiyatlar, bölümler (harita ve dalgalar)
 - `js/oyun.js`: kurallar
 - `js/cizim.js`: çizim ve efektler
 - `js/ana.js`: düğmeler, pencereler, kayıt
