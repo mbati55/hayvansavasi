@@ -71,7 +71,7 @@ const panelSecmeli = (h) => oyun.dalGerekli(h) && !(oyun.gucHazir(h) && oyun.dur
 function panelCiz(zorla = false) {
   const h = secim.hayvan;
   const imza = h
-    ? `h${h.yer}-${h.seviye}-${oyun.para >= (oyun.gelistirmeFiyati(h) ?? 0)}-${oyun.gucHazir(h)}-${oyun.durum}-${h.hedefleme}-${oyun.gozcuVar(h)}`
+    ? `h${h.yer}-${h.seviye}-${oyun.para >= (oyun.gelistirmeFiyati(h) ?? 0)}-${oyun.gucHazir(h)}-${oyun.durum}-${h.hedefleme}-${oyun.gozcuVar(h)}-${oyun.suruVar(h)}`
     : `d${secim.tur}-${secim.yer}-${Object.values(HAYVANLAR).map((v) => +(oyun.para >= v.fiyat)).join('')}`;
   if (!zorla && (imza === panelImza || basili)) return; // basılıyken yenilersek dokunuş boşa gider
   panelImza = imza;
@@ -97,7 +97,7 @@ function panelCiz(zorla = false) {
     : secim.yer !== null ? `${ozelYer ? `<b>${ozelYer.ad}:</b> ${ozelYer.yazi}` : 'Buraya hangi hayvan gelsin?'} Birini seç.`
     : '';
   panel.innerHTML = `<div class="dukkan">${Object.entries(HAYVANLAR).map(([t, a]) =>
-    `<button class="kart ${oyun.para < a.fiyat ? 'pahali' : ''}" data-tur="${t}" aria-pressed="${secim.tur === t}"><img src="${resimYolu(t)}" alt="" draggable="false"><span class="ad">${a.ad}</span><span class="fiyat">${a.fiyat}</span></button>`).join('')}</div>${ipucu && `<div class="ipucu">${ipucu}</div>`}`;
+    `<button class="kart ${oyun.para < a.fiyat ? 'pahali' : ''}" data-tur="${t}" aria-pressed="${secim.tur === t}"><img src="${resimYolu(t)}" alt="" draggable="false"><span class="ad">${a.kisa || a.ad}</span><span class="fiyat">${a.fiyat}</span></button>`).join('')}</div>${ipucu && `<div class="ipucu">${ipucu}</div>`}`;
   panel.querySelector('.dukkan').scrollLeft = kay;
 }
 
@@ -240,7 +240,7 @@ function acilisPenceresi() {
   const sinir = (z) => { const n = r[rekorAdi(seciliBolum, z)]; return n ? `En iyi: ${n}. dalga` : { kolay: 'İlk kez oynayanlara', orta: 'Plan yapmak lazım', zor: 'Ustalara' }[z]; };
   const kucukHarita = (b) => `<svg viewBox="0 0 1280 720" aria-hidden="true"><rect width="1280" height="720" fill="${b.renk.zemin}"/>${b.yollar.map((y) => `<polyline points="${y.join(' ')}" fill="none" stroke="${b.renk.yol[0]}" stroke-width="80" stroke-linejoin="round"/>`).join('')}${b.yerler.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="30" fill="#8a5a3a"/>`).join('')}<path d="M${b.ev[0] - 75} ${b.ev[1] + 60}v-90l75-65 75 65v90z" fill="#e8434a"/></svg>`;
   pencere(`<h1>Hayvan Savaşı</h1><p>Robotlar hayvanların evlerine saldırıyor. Az yerin var: hangi hayvanı nereye koyacağını iyi düşün!</p>
-    <div class="kadro">${['balik', 'zurafa', 'panda', 'timsah', 'baykus', 'kelebek'].map((t) => `<img src="${resimYolu(t)}" alt="${HAYVANLAR[t].ad}">`).join('')}</div>
+    <div class="kadro">${['kopek', 'zurafa', 'panda', 'timsah', 'baykus', 'kelebek'].map((t) => `<img src="${resimYolu(t)}" alt="${HAYVANLAR[t].ad}">`).join('')}</div>
     ${k ? `<div class="secenek"><button class="ana" data-is="devam">Devam et<small>${BOLUMLER[k.bolum].ad}, ${ZORLUKLAR[k.zorluk].ad}, ${k.dalga + 1}. dalga</small></button></div>` : ''}
     <div class="bolumler">${BOLUMLER.map((b, i) => `<button data-is="bolum" data-b="${i}" aria-pressed="${i === seciliBolum}">${kucukHarita(b)}<span>${i + 1}. ${b.ad}<small>${b.yazi}</small></span></button>`).join('')}</div>
     <div class="secenek">${Object.entries(ZORLUKLAR).map(([z, v]) => `<button class="${z[0]}" data-is="yeni" data-z="${z}">${v.ad}<small>${sinir(z)}</small></button>`).join('')}</div>
@@ -270,7 +270,7 @@ function kazandiPenceresi() {
   localStorage.removeItem('hs-kayit');
   const sonraki = BOLUMLER[oyun.bolum + 1];
   pencere(`<h1>Evler kurtuldu!</h1><p>${oyun.b.son}, ${oyun.kalp} kalp kaldı. ${sonraki ? sonraki.giris : 'Hayvanlar parti yapıyor.'}</p>
-    <div class="kadro">${Object.keys(HAYVANLAR).slice(0, 6).map((t) => `<img src="${resimYolu(t)}" alt="">`).join('')}</div>
+    <div class="kadro">${Object.keys(HAYVANLAR).slice(-6).map((t) => `<img src="${resimYolu(t)}" alt="">`).join('')}</div>
     <div class="secenek">${sonraki ? `<button class="ana" data-is="sonraki">${oyun.bolum + 2}. bölüme geç<small>${sonraki.ad}</small></button>` : ''}<button ${sonraki ? '' : 'class="ana"'} data-is="sonsuz">Sonsuz mod<small>Dalgalar hiç bitmez</small></button><button data-is="menu">Ana menü</button></div>`,
   { sonraki: () => { seciliBolum = oyun.bolum + 1; yeniOyun(oyun.zorluk, null, seciliBolum); }, sonsuz: () => { oyun.sonsuzaGec(); pencereKapat(); kaydet(); }, menu: acilisPenceresi });
 }

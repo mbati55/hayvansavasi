@@ -20,6 +20,8 @@ Telefon, tablet ve bilgisayarda tarayıcıdan açılır, kurulum gerekmez. İler
 - `js/cizim.js`: çizim ve efektler
 - `js/ana.js`: düğmeler, pencereler, kayıt
 
+Yeni hayvan eklemek için `js/veri.js` içine tanımı, `assets/` içine aynı adla `.webp` resmi konur.
+
 Kendi bilgisayarında açmak için `npm start`, sonra http://localhost:8000. Zorluk ayarını ölçmek için `npm run denge`.
 
 Yazı tipi: Baloo 2 (SIL Open Font License, `assets/baloo-2-LICENSE.txt`).

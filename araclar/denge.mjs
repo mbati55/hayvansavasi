@@ -17,8 +17,12 @@ function oyna(bolum, zorluk, oyuncu, turler = Object.keys(HAYVANLAR)) {
     for (;;) {
       const ucuz = o.hayvanlar.filter((h) => o.gelistirmeFiyati(h) !== null).sort((a, b) => o.gelistirmeFiyati(a) - o.gelistirmeFiyati(b))[0];
       if (ucuz && (sira[n] === undefined || o.hayvanlar.length > 2 * ucuz.seviye)) { if (!o.gelistir(ucuz, Math.random() < 0.5 ? 'a' : 'b')) return; }
-      else if (sira[n] === undefined || !o.hayvanKoy(liste[n % liste.length], sira[n])) return;
-      else n++;
+      else {
+        // Sıradakine para yetmiyorsa ve az hayvan varsa beklemek yerine alabildiğini alır
+        const tur = o.hayvanlar.length < 4 ? liste.find((t, i) => i >= n % liste.length && HAYVANLAR[t].fiyat <= o.para) : liste[n % liste.length];
+        if (sira[n] === undefined || !o.hayvanKoy(tur, sira[n])) return;
+        n++;
+      }
     }
   };
   while (o.durum === 'hazirlik') {

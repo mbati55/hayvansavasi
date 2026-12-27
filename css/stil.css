@@ -114,13 +114,14 @@ button:disabled { cursor: default; opacity: .5; }
 .album small { display: block; margin-top: 2px; font-size: 13px; }
 .defter h2 + .album { margin-top: 8px; } .album + h2 { margin-top: 18px; }
 
+@media (max-height: 820px) and (orientation: landscape) { .kart img { height: 44px; } }
 /* Yatay telefon */
 @media (max-height: 520px) and (orientation: landscape) {
   .etiket { display: none; }
   #oyun { grid-template-columns: minmax(0, 1fr) 216px; gap: 6px; padding-top: 6px; padding-bottom: 6px; }
   .sayac, .kucuk { height: 34px; font-size: 17px; }
   #panel { padding: 6px; } #eylem { padding: 5px 6px 6px; }
-  .dukkan { gap: 5px; } .kart { padding: 2px 3px 0; } .kart img { height: 32px; } .kart .ad { font-size: 11.5px; } .fiyat { font-size: 13px; }
+  .dukkan { gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); } .kart { padding: 2px 3px 0; } .kart img { height: 32px; } .kart .ad { font-size: 11.5px; } .fiyat { font-size: 13px; }
   .ipucu { position: absolute; right: calc(100% + 14px); bottom: 4px; width: max-content; max-width: 48vw; font-size: 14px; pointer-events: none; }
   #baslat { min-height: 46px; font-size: 16px; } #kahraman { width: 58px; } #kahraman img { height: 50px; } #kahraman span { font-size: 11px; }
   #onizleme { font-size: 13px; padding: 3px 7px; bottom: 4px; } .sira button { height: 32px; } .sira img { width: 24px; height: 26px; }
@@ -135,8 +136,8 @@ button:disabled { cursor: default; opacity: .5; }
   .kucuk { padding: 0 6px; min-width: 38px; font-size: 14px; }
   #yan { grid-row: 3; grid-column: 1; }
   #panel { flex: none; height: 142px; padding: 6px; }
-  .dukkan { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-  .kart { display: grid; grid-template: 38px auto / 1fr auto; justify-items: center; align-items: center; column-gap: 3px; padding: 2px 5px 1px; touch-action: none; }
+  .dukkan { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .kart { display: grid; grid-template: 38px auto / 1fr auto; justify-items: center; align-items: center; column-gap: 1px; padding: 2px 3px 1px; touch-action: none; }
   .kart img { height: 38px; } .fiyat { font-size: 14px; gap: 2px; } .fiyat::before { width: 11px; height: 11px; }
   .kart .ad { grid-area: 2 / 1 / 3 / 3; font-size: 11.5px; }
   .ipucu { position: absolute; left: 6px; right: 6px; bottom: calc(100% + 10px); padding: 5px 10px; font-size: 14px; pointer-events: none; }

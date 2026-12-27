@@ -158,6 +158,7 @@ export class Cizer {
     const PARTI = ['#ff5a7a', '#ffd23e', '#35c4d8', '#7ac74f', '#b48be0'];
     switch (tip) {
       case 'kalkan': sac(v.x, v.y - 30, 4, ['#9cc6ff', '#fff'], 120); if (!v.kalkan) this.yazi(v.x, v.y - 80, 'Kalkan kırıldı!', '#9cc6ff'); break;
+      case 'havlama': for (let i = 0; i < 3; i++) this.iz.push({ tip: 'halka', x: v.x, y: v.y, r: v.r * (1 - i * 0.22), renk: ['#e8434a', '#fff', '#ffe14d'][i], t: -i * 0.05, s: v.r > 900 ? 0.8 : 0.35 }); if (v.r > 900) this.sarsinti = 0.4; else this.yazi(v.x + 58, v.y - 18, 'Hav!', '#fff', 0.45, 24); break;
       case 'dondu': this.iz.push({ tip: 'isin', noktalar: [{ x: v.x0, y: v.y0 }, { x: v.x, y: v.y - 40 }], t: 0, s: 0.3 }); sac(v.x, v.y - 40, 16, ['#fff', '#a9e6fa'], 150); break;
       case 'buzKirildi': sac(v.x, v.y - 40, 26, ['#fff', '#a9e6fa', '#7fb6dc'], 240); this.yazi(v.x, v.y - 100, 'Buz kırıldı!', '#c8ecff'); break;
       case 'ateslendi': sac(v.x, v.y, 14, ['#ff9d3c', '#ffe14d'], 160); this.yazi(v.x, v.y - 90, 'Ateşlendi!', '#ff9d3c'); break;
@@ -446,7 +447,7 @@ export class Cizer {
     c.lineCap = c.lineJoin = 'round';
     for (const e of this.iz) {
       e.t += dt;
-      const t = Math.min(1, e.t / e.s), kalan = 1 - t;
+      const t = Math.max(0, Math.min(1, e.t / e.s)), kalan = 1 - t;
       c.globalAlpha = 1;
       if (e.tip === 'simsek') {
         for (const [en, renk] of [[9, MUREKKEP], [5, '#ffe14d'], [2, '#fff']]) {

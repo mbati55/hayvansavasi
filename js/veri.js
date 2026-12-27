@@ -24,7 +24,7 @@ export const HAYVANLAR = {
     dallar: { a: { ad: 'Bulaşıcı Zehir', yazi: 'Zehir yandaki düşmanlara da bulaşır.' }, b: { ad: 'Eriten Zehir', yazi: 'Zırhı ve kalkanı eritir.' } },
   },
   panda: {
-    ad: 'Parti Pandası', fiyat: 100, boy: 116,
+    ad: 'Parti Pandası', kisa: 'Panda', fiyat: 100, boy: 116,
     hasar: 18, hiz: 0.6, menzil: 180, ucani: true, patlama: 78,
     atis: 'Konfeti bombası atar, kalabalığa birden vurur.',
     guc: { ad: 'Parti Zamanı', yazi: 'Düşmanlar dans ederek geri geri gider.', sure: 36 },
@@ -45,18 +45,25 @@ export const HAYVANLAR = {
     dallar: { a: { ad: 'Demir Diş', yazi: 'Çok sert ısırır ve zırhı deler.' }, b: { ad: 'Uzun Boyun', yazi: 'Daha uzağa yetişir, uçanları da ısırır.' } },
   },
   kelebek: {
-    ad: 'Kelebek Balığı', fiyat: 150, boy: 112, sagaBakar: true, zemin: 'su',
+    ad: 'Kelebek Balığı', kisa: 'Kelebek', fiyat: 150, boy: 112, sagaBakar: true, zemin: 'su',
     hasar: 17, hiz: 0.85, menzil: 175, ucani: true, zincir: 4, zirhDeler: true,
     atis: 'Düşmandan düşmana sıçrayan elektrik gönderir.',
     guc: { ad: 'Şimşek Dalgası', yazi: 'Yakındaki herkesi çarpar ve sersemletir.', sure: 36 },
     dallar: { a: { ad: 'Uzun Şimşek', yazi: 'Şimşek sekiz düşmana sıçrar.' }, b: { ad: 'Çarpan Şimşek', yazi: 'Vurduğunu kısa süre sersemletir.' } },
   },
   baykus: {
-    ad: 'Ay Baykuşu', fiyat: 180, boy: 126,
+    ad: 'Ay Baykuşu', kisa: 'Baykuş', fiyat: 180, boy: 126,
     hasar: 75, hiz: 0.45, menzil: 370, ucani: true, zirhDeler: true,
     atis: 'Çok uzaktan ay ışığıyla en güçlü düşmanı vurur.',
     guc: { ad: 'Dolunay', yazi: 'En güçlü beş düşmana ay ışığı indirir.', sure: 39 },
     dallar: { a: { ad: 'Keskin Göz', yazi: 'Çok daha sert vurur.' }, b: { ad: 'Gözcü', yazi: 'Yakınındaki hayvanları güçlendirir.' } },
+  },
+  kopek: {
+    ad: 'Kahraman Köpek', kisa: 'Köpek', fiyat: 240, boy: 128,
+    hasar: 27, hiz: 0.75, menzil: 175, ucani: true,
+    atis: 'Kocaman havlar, çevresindeki bütün düşmanlara birden vurur.',
+    guc: { ad: 'Süper Havlama', yazi: 'Haritadaki bütün düşmanlara vurur ve onları geri iter.', sure: 40 },
+    dallar: { a: { ad: 'Sürü Lideri', yazi: 'Yakınındaki hayvanlar daha hızlı atar.' }, b: { ad: 'Gök Gürültüsü', yazi: 'Daha sert havlar ve sersemletir.' } },
   },
 };
 
@@ -129,7 +136,7 @@ export const BOLUMLER = [
     giris: 'Ama robotlar şimdi iki yoldan geliyor!',
     son: 'Kalem Kral yenildi',
     ev: [1180, 352],
-    yerler: [[170, 235], [410, 285, 'cicek'], [670, 185], [170, 480], [470, 565], [760, 445, 'tepe'], [925, 235], [925, 480], [1150, 545]],
+    yerler: [[170, 235], [410, 285, 'cicek'], [670, 185], [170, 480], [400, 565], [760, 445, 'tepe'], [925, 235], [925, 480], [1150, 545], [545, 565], [925, 358], [290, 225]],
     renk: { zemin: '#e3bd6c', tarama: ['#d5a850', '#efcf8a', '#dcb05c', '#f3d99b'], agac: ['#e2703a', '#b5482a'], yol: ['#d9c6b0', '#c2a98d', '#ecdfcf'] },
     dalgalar: [
       [['mini', 6, 1.1, 0], ['mini', 6, 1.1, 1]],
@@ -147,7 +154,7 @@ export const BOLUMLER = [
     ],
   },
   {
-    ad: 'Karlı Dağ', yazi: 'Üç yol, 12 dalga', ekPara: 150, kar: true,
+    ad: 'Karlı Dağ', yazi: 'Üç yol, 12 dalga', ekPara: 250, kar: true,
     yollar: [
       [[-70, 110], [1060, 110], [1060, 360], [735, 360]],
       [[1350, 610], [220, 610], [220, 360], [545, 360]],
@@ -159,7 +166,7 @@ export const BOLUMLER = [
     giris: 'Şimdi evler dağın ortasında ve düşman üç yoldan geliyor!',
     son: 'Pizza Canavarı yenildi',
     ev: [640, 352],
-    yerler: [[400, 235, 'tepe'], [880, 235], [400, 485], [880, 485, 'cicek'], [1180, 235], [1180, 485, 'ates'], [105, 235], [105, 485]],
+    yerler: [[400, 235, 'tepe'], [880, 235], [400, 485], [880, 485, 'cicek'], [1180, 235], [1180, 485, 'ates'], [105, 235], [105, 485], [640, 230], [640, 490], [105, 360]],
     renk: { zemin: '#c3dbee', tarama: ['#b0cce4', '#d9e9f6', '#bcd5ea', '#e8f3fb'], agac: ['#4f9488', '#2f6b66'], yol: ['#a9a3bd', '#958eac', '#c4bfd4'] },
     dalgalar: [
       [['mini', 6, 1.1, 0], ['mini', 6, 1.1, 1]],

@@ -34,6 +34,7 @@ const SESLER = {
   timsah: () => nota(220, 60, 0.1, 'square', 0.06),
   kelebek: () => nota(1300, 300, 0.1, 'sawtooth', 0.03),
   baykus: () => { nota(420, 380, 0.14, 'sine', 0.09); nota(330, 300, 0.2, 'sine', 0.09, 0.14); },
+  kopek: () => { nota(420, 170, 0.09, 'sawtooth', 0.09); nota(380, 140, 0.11, 'sawtooth', 0.08, 0.12); },
   konfeti: () => nota(180, 50, 0.16, 'square', 0.05),
   oldu: () => { nota(700, 1050, 0.07, 'square', 0.03); nota(1050, 1400, 0.09, 'square', 0.03, 0.06); },
   kalkan: () => nota(1500, 1200, 0.05, 'square', 0.025),

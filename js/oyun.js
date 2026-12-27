@@ -97,11 +97,15 @@ export class Oyun {
     if (dal === 'timsahb') { o.menzil *= 1.5; o.ucani = true; }
     if (dal === 'kelebeka') o.zincir = 8;
     if (dal === 'baykusa') o.hasar *= 1.6;
+    if (dal === 'kopekb') o.hasar *= 1.3;
+    if (this.suruVar(h)) o.hiz *= 1.25;
     if (this.gozcuVar(h)) { o.hasar *= 1.25; o.zehir *= 1.25; o.menzil *= 1.1; }
     return o;
   }
 
   gozcuVar(h) { return this.hayvanlar.some((b) => b !== h && b.tur === 'baykus' && b.dal === 'b' && uzak(b, h) < 270); }
+
+  suruVar(h) { return this.hayvanlar.some((k) => k !== h && k.tur === 'kopek' && k.dal === 'a' && uzak(k, h) < 270); }
 
   gelistirmeFiyati(h) {
     return h.seviye >= EN_YUKSEK_SEVIYE ? null : Math.round((HAYVANLAR[h.tur].fiyat * [0, 0.9, 1.6, 2.6][h.seviye]) / 5) * 5;
@@ -236,6 +240,10 @@ export class Oyun {
         this.atislar.push({ tip: 'top', x: h.x, y: h.y, vx: Math.cos(a) * 340, vy: Math.sin(a) * 340, kalan: 0.95, donus: dal === 'armadillob', hasar, r: 40, vurulan: new Set() });
         break;
       }
+      case 'kopek':
+        for (const d of l) { this.vur(d, hasar); if (dal === 'kopekb') d.dur = Math.max(d.dur, DUSMANLAR[d.tur].patron ? 0.08 : 0.35); }
+        this.olay('havlama', { x: h.x, y: h.y - 40, r: o.menzil });
+        break;
       case 'timsah': this.vur(hedef, hasar, o.zirhDeler); this.olay('isirik', { x: hedef.x, y: hedef.y, buyuk: false }); break;
       case 'kelebek': {
         const noktalar = [bas], vurulan = new Set();
@@ -283,6 +291,14 @@ export class Oyun {
       case 'panda':
         l = yakin(1.5); if (!l.length) return false;
         for (const d of l) d.dans = DUSMANLAR[d.tur].patron ? 1.2 : 2.6;
+        break;
+      case 'kopek':
+        for (const d of hepsi) {
+          d.yolda = Math.max(11, d.yolda - (DUSMANLAR[d.tur].patron ? 70 : 190));
+          this.konumla(d);
+          this.vur(d, 45 * k);
+        }
+        this.olay('havlama', { x: h.x, y: h.y - 40, r: 1300 });
         break;
       case 'zurafa':
         for (const d of hepsi) this.vur(d, 26 * k);
