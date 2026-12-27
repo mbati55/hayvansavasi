@@ -161,7 +161,7 @@ tuval.addEventListener('pointerdown', (e) => {
   const n = haritaNoktasi(e), g = oyun.hediye;
   if (g && Math.hypot(g.x - n.x, g.y - n.y) < 80) return oyun.hediyeAl();
   // önce güç yıldızı, sonra gövde
-  const yildiz = oyun.hayvanlar.find((h) => (h.donuk > 0 || oyun.gucHazir(h)) && Math.hypot(h.x - n.x, h.y - 104 - n.y) < 34);
+  const yildiz = oyun.hayvanlar.find((h) => (h.donuk > 0 || oyun.gucHazir(h)) && Math.hypot(h.x - n.x, h.y - Math.max(104, HAYVANLAR[h.tur].boy + 4) - n.y) < 34);
   const hayvan = yildiz || [...oyun.hayvanlar].sort((a, b) => b.y - a.y).find((h) => Math.abs(h.x - n.x) < 50 && n.y > h.y - 88 && n.y < h.y + 36);
   if (hayvan) {
     if (oyun.buzKir(hayvan)) return;

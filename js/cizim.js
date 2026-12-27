@@ -329,7 +329,7 @@ export class Cizer {
       c.stroke();
     }
     if (oran >= 1) {
-      const y = h.y - 104 + Math.sin(this.zaman * 6) * 5;
+      const y = h.y - Math.max(104, HAYVANLAR[h.tur].boy + 4) + Math.sin(this.zaman * 6) * 5;
       c.fillStyle = 'rgba(255,225,77,.35)'; c.beginPath(); c.arc(h.x, y, 25 + Math.sin(this.zaman * 6) * 3, 0, 7); c.fill();
       this.yildiz(h.x, y, 20, '#ffe14d');
     } else if (o.durum === 'savas') {
