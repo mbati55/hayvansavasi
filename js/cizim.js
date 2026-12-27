@@ -217,7 +217,7 @@ export class Cizer {
     // Uzaktakiler önce çizilsin diye herkes aşağıya göre sıralanır
     const sira = [
       ...o.dusmanlar.map((d) => ({ y: d.y, f: () => this.dusman(d) })),
-      ...o.hayvanlar.map((h) => ({ y: h.y + 14, f: () => this.hayvan(o, h) })),
+      ...o.hayvanlar.map((h) => ({ y: h.y + 14, f: () => { this.hayvan(o, h); this.hayvanAlti(o, h); } })),
       { y: o.ev.y + 50, f: () => { this.resim('ev', 185, o.ev.x, o.ev.y + 62); } },
     ].sort((a, b) => a.y - b.y);
     for (const s of sira) s.f();
@@ -311,7 +311,17 @@ export class Cizer {
     this.resim(h.tur, v.boy, x, y, { yon: v.sagaBakar ? h.yon : 1, aci, sx: s * buyuk * (1 + p * 0.08), sy: (2 - s) * buyuk * (1 - p * 0.08) });
   }
 
-  // Seviye yıldızları ve güç göstergesi
+  // Seviye yıldızları ve dolan güç çubuğu. Gövdeyle birlikte çizilir ki öndeki hayvanın yüzüne binmesin.
+  hayvanAlti(o, h) {
+    const c = this.c, oran = h.sarj / HAYVANLAR[h.tur].guc.sure;
+    for (let i = 0; i < h.seviye - 1; i++) this.yildiz(h.x + (i - (h.seviye - 2) / 2) * 17, h.y + 27, 8, { a: '#ff8a5a', b: '#7ad0ff' }[h.dal] || '#ffe14d');
+    if (oran < 1 && o.durum === 'savas') {
+      c.fillStyle = 'rgba(59,42,53,.55)'; c.fillRect(h.x - 26, h.y + 34, 52, 6);
+      c.fillStyle = '#ffe14d'; c.fillRect(h.x - 25, h.y + 35, 50 * oran, 4);
+    }
+  }
+
+  // Herkesin üstünde görünmesi gerekenler: buz, mıknatıs etkisi, hazır güç yıldızı
   hayvanUstu(o, h) {
     if (h.donuk > 0) { // buz kalıbı
       const c = this.c, x = h.x, y = h.y;
@@ -322,7 +332,6 @@ export class Cizer {
       return;
     }
     const c = this.c, oran = h.sarj / HAYVANLAR[h.tur].guc.sure;
-    for (let i = 0; i < h.seviye - 1; i++) this.yildiz(h.x + (i - (h.seviye - 2) / 2) * 17, h.y + 27, 8, { a: '#ff8a5a', b: '#7ad0ff' }[h.dal] || '#ffe14d');
     if (h.bozuk && o.durum === 'savas') { // mıknatıs etkisi
       c.strokeStyle = '#ff5a5f'; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath();
       for (let i = 0; i < 7; i++) c.lineTo(h.x - 30 + i * 10, h.y - 96 + (i % 2 ? -7 : 7) + Math.sin(this.zaman * 20) * 3);
@@ -332,9 +341,6 @@ export class Cizer {
       const y = h.y - Math.max(104, HAYVANLAR[h.tur].boy + 4) + Math.sin(this.zaman * 6) * 5;
       c.fillStyle = 'rgba(255,225,77,.35)'; c.beginPath(); c.arc(h.x, y, 25 + Math.sin(this.zaman * 6) * 3, 0, 7); c.fill();
       this.yildiz(h.x, y, 20, '#ffe14d');
-    } else if (o.durum === 'savas') {
-      c.fillStyle = 'rgba(59,42,53,.55)'; c.fillRect(h.x - 26, h.y + 34, 52, 6);
-      c.fillStyle = '#ffe14d'; c.fillRect(h.x - 25, h.y + 35, 50 * oran, 4);
     }
   }
 
