@@ -3,6 +3,7 @@ import { HAYVANLAR, DUSMANLAR, BOLUMLER, YER_TURLERI, ZORLUKLAR } from './veri.j
 import { Oyun } from './oyun.js';
 import { Cizer, resimleriYukle, resimYolu } from './cizim.js';
 import { cal, sesiUyandir, sesAcikMi, sesDegistir } from './ses.js';
+import { muzikSec, muzikAcikMi, muzikDegistir } from './muzik.js';
 
 const $ = (id) => document.getElementById(id);
 const tuval = $('tuval'), panel = $('panel'), perde = $('perde');
@@ -10,6 +11,7 @@ const cizer = new Cizer(tuval);
 const ADIM = 1 / 60;
 let oyun = null, hiz = 1, durdu = true, birikim = 0, onceki = 0, panelImza = '';
 let basili = false, seciliBolum = 0, bilgiTur = null, onizlemeAcik = true;
+let menude = true; // müzik için: ana menü mü, duran oyun mu
 let secim = { yer: null, tur: null, hayvan: null };
 
 const oku = (a) => { try { return JSON.parse(localStorage.getItem(a)); } catch { return null; } };
@@ -224,8 +226,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !du
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---- Pencereler ----
-function pencere(html, isler) {
+function pencere(html, isler, menu = false) {
   durdu = true;
+  menude = menu;
   $('oyun').inert = true;
   perde.hidden = false;
   perde.innerHTML = `<div class="defter" role="dialog" aria-modal="true">${html}</div>`;
@@ -244,11 +247,14 @@ function acilisPenceresi() {
     ${k ? `<div class="secenek"><button class="ana" data-is="devam">Devam et<small>${BOLUMLER[k.bolum].ad}, ${ZORLUKLAR[k.zorluk].ad}, ${k.dalga + 1}. dalga</small></button></div>` : ''}
     <div class="bolumler">${BOLUMLER.map((b, i) => `<button data-is="bolum" data-b="${i}" aria-pressed="${i === seciliBolum}">${kucukHarita(b)}<span>${i + 1}. ${b.ad}<small>${b.yazi}</small></span></button>`).join('')}</div>
     <div class="secenek">${Object.entries(ZORLUKLAR).map(([z, v]) => `<button class="${z[0]}" data-is="yeni" data-z="${z}">${v.ad}<small>${sinir(z)}</small></button>`).join('')}</div>
-    <div class="secenek"><button data-is="album">Karakterler ve güçleri</button></div>`,
-  { devam: () => yeniOyun(k.zorluk, k), bolum: (b) => { seciliBolum = +b.dataset.b; acilisPenceresi(); }, yeni: (b) => yeniOyun(b.dataset.z), album: () => albumPenceresi(acilisPenceresi) });
+    <div class="secenek"><button data-is="album">Karakterler ve güçleri</button><button data-is="muzik">${muzikYazisi()}</button></div>`,
+  { devam: () => yeniOyun(k.zorluk, k), bolum: (b) => { seciliBolum = +b.dataset.b; acilisPenceresi(); }, yeni: (b) => yeniOyun(b.dataset.z), album: () => albumPenceresi(acilisPenceresi, true), muzik: muzikDugmesi }, true);
 }
 
-function albumPenceresi(geri) {
+const muzikYazisi = () => `Müzik: ${muzikAcikMi() ? 'açık' : 'kapalı'}`;
+const muzikDugmesi = (b) => { muzikDegistir(); b.textContent = muzikYazisi(); };
+
+function albumPenceresi(geri, menu = false) {
   const kart = (r, ad, yazi, ek = '', son = '') => `<article><img src="${resimYolu(r)}" alt=""><div><h3>${ad}</h3>${yazi}${ek && ` <em>${ek}</em>`}${son}</div></article>`;
   pencere(`<div class="secenek geri"><button class="ana" data-is="geri">Geri dön</button></div><h2>Ev koruyucuları</h2><div class="album">
     ${Object.entries(HAYVANLAR).map(([t, v]) => kart(t, v.ad, v.atis, `Özel güç: ${v.guc.yazi}`, `<small>3. seviyede seç: <b>${v.dallar.a.ad}</b> ya da <b>${v.dallar.b.ad}</b></small>`)).join('')}</div>
@@ -257,13 +263,13 @@ function albumPenceresi(geri) {
     ${kart('manti', 'Sıcak Mantı', 'Evler zarar görünce gelebilir. Dokunursan 3 kalp verir.')}
     ${kart('cocuk', 'Kahraman', 'Düğmesine basınca bütün düşmanları 3 saniye durdurur.')}</div>
     <h2 style="margin-top:18px">Düşmanlar</h2><div class="album">
-    ${Object.entries(DUSMANLAR).map(([t, v]) => kart(v.resim || t, v.ad, v.yazi)).join('')}</div>`, { geri });
+    ${Object.entries(DUSMANLAR).map(([t, v]) => kart(v.resim || t, v.ad, v.yazi)).join('')}</div>`, { geri }, menu);
 }
 
 function duraklatPenceresi() {
   if (durdu) return;
-  pencere(`<h2>Oyun durdu</h2><p>Oyun dalga aralarında kendiliğinden kaydedilir.</p><div class="secenek"><button class="ana" data-is="devam">Devam et</button><button data-is="album">Karakterler</button><button data-is="menu">Ana menü</button></div>`,
-    { devam: pencereKapat, album: () => albumPenceresi(() => { durdu = false; duraklatPenceresi(); }), menu: acilisPenceresi });
+  pencere(`<h2>Oyun durdu</h2><p>Oyun dalga aralarında kendiliğinden kaydedilir.</p><div class="secenek"><button class="ana" data-is="devam">Devam et</button><button data-is="album">Karakterler</button><button data-is="muzik">${muzikYazisi()}</button><button data-is="menu">Ana menü</button></div>`,
+    { devam: pencereKapat, album: () => albumPenceresi(() => { durdu = false; duraklatPenceresi(); }), muzik: muzikDugmesi, menu: acilisPenceresi });
 }
 
 function kazandiPenceresi() {
@@ -285,6 +291,8 @@ function kaybettiPenceresi() {
 // ---- Ana döngü ----
 function kare(t) {
   requestAnimationFrame(kare);
+  if (durdu) muzikSec(menude ? 'menu' : null);
+  else muzikSec(oyun.bolum, oyun.durum === 'savas', oyun.dusmanlar.some((d) => DUSMANLAR[d.tur].patron));
   if (!oyun) return;
   const dt = Math.min(0.05, (t - onceki) / 1000);
   onceki = t;

@@ -2,8 +2,8 @@
 import { HAYVANLAR, DUSMANLAR, YER_TURLERI } from './veri.js';
 
 const MUREKKEP = '#3b2a35';
-const SVGLER = ['mini', 'ucan', 'ev', 'kalkanli', 'kutu', 'kostebek', 'miknatis', 'kardan', 'roket', 'pil'];
-const ADLAR = [...Object.keys(HAYVANLAR), 'kalem', 'pizza', 'robot', 'karpuz', 'manti', 'cocuk', 'baloncuk'];
+const SVGLER = ['mini', 'ucan', 'ev', 'kalkanli', 'kutu', 'kostebek', 'miknatis', 'kardan', 'roket', 'pil', 'davulcu', 'dinozor'];
+const ADLAR = [...Object.keys(HAYVANLAR), 'kalem', 'pizza', 'robot', 'magara', 'karpuz', 'manti', 'cocuk', 'baloncuk'];
 export const resimYolu = (ad) => `assets/${ad}.${SVGLER.includes(ad) ? 'svg' : 'webp'}`;
 const R = {};
 
@@ -77,6 +77,7 @@ export class Cizer {
       c.strokeStyle = '#fff'; c.lineWidth = 4;
       for (let m = boy * bas + 30; m < boy * son - 20; m += 34) { const p = o.yolNoktasi(m, n), x = p.x + (r() - 0.5) * 26, y = p.y + (r() - 0.5) * 26; c.beginPath(); c.moveTo(x - 9, y + 9); c.lineTo(x + 9, y - 9); c.stroke(); }
     }
+    for (const [n, bas, son] of o.b.tuneller || []) this.tunel(c, o, n, bas, son, r);
     // çiçek, ot ve ağaçlar: yoldan ve hayvan yerlerinden uzağa
     const bos = (x, y, u) => {
       if (Math.hypot(x - o.ev.x, y - o.ev.y) < 130 + u / 2) return false;
@@ -96,7 +97,11 @@ export class Cizer {
         c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath();
         for (let k = 0; k < 3; k++) { const a = k * 1.047, u = 9; c.moveTo(x - Math.cos(a) * u, y - Math.sin(a) * u); c.lineTo(x + Math.cos(a) * u, y + Math.sin(a) * u); }
         c.stroke();
-      } else if (!o.b.kar && r() < 0.4) {
+      } else if (o.b.tas && r() < 0.4) { // yerde kemik
+        c.save(); c.translate(x, y); c.rotate(r() * 3);
+        for (const [en, rn] of [[8, MUREKKEP], [4.5, '#fffbe8']]) { c.strokeStyle = c.fillStyle = rn; c.lineWidth = en; c.beginPath(); c.moveTo(-8, 0); c.lineTo(8, 0); c.stroke(); for (const [a, b] of [[-10, -3], [-10, 3], [10, -3], [10, 3]]) { c.beginPath(); c.arc(a, b, en * 0.42 + 1.6, 0, 7); c.fill(); } }
+        c.restore();
+      } else if (!o.b.kar && !o.b.tas && r() < 0.4) {
         c.fillStyle = ['#ff7d95', '#fff', '#ffd23e', '#b48be0'][(r() * 4) | 0]; c.strokeStyle = MUREKKEP; c.lineWidth = 1;
         for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(x + Math.cos(k * 1.257) * 5, y + Math.sin(k * 1.257) * 5, 3.6, 0, 7); c.fill(); c.stroke(); }
         c.fillStyle = '#f7a52a'; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill();
@@ -107,6 +112,15 @@ export class Cizer {
     }
     for (const a of agaclar.sort((p, q) => p.y - q.y)) {
       c.save(); c.translate(a.x, a.y); c.scale(a.b, a.b);
+      if (o.b.tas) { // ağaç yerine kaya
+        c.fillStyle = renk.agac[0]; c.strokeStyle = MUREKKEP; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(-36, 2); c.lineTo(-30, -26); c.lineTo(-12, -48); c.lineTo(12, -42); c.lineTo(30, -20); c.lineTo(37, 2); c.closePath(); c.fill(); c.stroke();
+        c.strokeStyle = renk.agac[1]; c.lineWidth = 2; c.beginPath();
+        for (let k = 0; k < 7; k++) { c.moveTo(6 + k * 4, -2); c.lineTo(9 + k * 3, -30 + k * 4); }
+        c.moveTo(-14, -44); c.lineTo(-8, -26); c.lineTo(-18, -12); c.stroke();
+        c.restore();
+        continue;
+      }
       c.strokeStyle = MUREKKEP; c.lineWidth = 2.5; c.fillStyle = '#a56f45';
       c.beginPath(); c.moveTo(-7, 0); c.lineTo(-5, -26); c.lineTo(6, -26); c.lineTo(9, 0); c.closePath(); c.fill(); c.stroke();
       c.fillStyle = renk.agac[0]; c.beginPath();
@@ -121,6 +135,26 @@ export class Cizer {
       c.restore();
     }
     this.zemin = t;
+  }
+
+  // Yolun üstünü örten kaya tünel; iki ucunda karanlık ağızlar
+  tunel(c, o, n, bas, son, r) {
+    const boy = o.yollar[n].boy, a = o.yolNoktasi(boy * bas + 6, n), b = o.yolNoktasi(boy * son - 6, n);
+    const u = Math.hypot(b.x - a.x, b.y - a.y);
+    c.save(); c.translate(a.x, a.y); c.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+    c.strokeStyle = MUREKKEP; c.lineWidth = 3; c.fillStyle = '#33232c';
+    for (const x of [2, u - 2]) { c.beginPath(); c.ellipse(x, 0, 24, 37, 0, 0, 7); c.fill(); c.stroke(); }
+    const kenar = [];
+    for (let x = 4; x < u; x += 24) kenar.push([x, -50 - r() * 13]);
+    kenar.push([u - 4, -48], [u - 13, -20], [u - 15, 18], [u - 4, 48]);
+    for (let x = u - 24; x > 0; x -= 24) kenar.push([x, 50 + r() * 13]);
+    kenar.push([4, 48], [15, 18], [13, -20]);
+    c.fillStyle = '#9b7b6c'; c.beginPath(); for (const p of kenar) c.lineTo(...p); c.closePath(); c.fill(); c.stroke();
+    c.clip();
+    for (let i = 0; i < u * 0.9; i++) { const x = r() * u, y = (r() - 0.5) * 120; c.strokeStyle = ['#84655a', '#b59686'][(r() * 2) | 0]; c.globalAlpha = 0.6; c.beginPath(); c.moveTo(x - 7, y + 8); c.lineTo(x + 7, y - 8); c.stroke(); }
+    c.globalAlpha = 1; c.strokeStyle = '#5f443c'; c.lineWidth = 3;
+    for (let x = 34; x < u - 20; x += 46) { const y = (r() - 0.5) * 50; c.beginPath(); c.moveTo(x, y - 22); c.lineTo(x + 9, y - 4); c.lineTo(x - 3, y + 8); c.lineTo(x + 6, y + 24); c.stroke(); }
+    c.restore();
   }
 
   // Büyük resimleri ekrandaki boyuna bir kere küçültür; telefonda hızlı ve net olur.
@@ -161,6 +195,9 @@ export class Cizer {
       case 'havlama': for (let i = 0; i < 3; i++) this.iz.push({ tip: 'halka', x: v.x, y: v.y, r: v.r * (1 - i * 0.22), renk: ['#e8434a', '#fff', '#ffe14d'][i], t: -i * 0.05, s: v.r > 900 ? 0.8 : 0.35 }); if (v.r > 900) this.sarsinti = 0.4; else this.yazi(v.x + 58, v.y - 18, 'Hav!', '#fff', 0.45, 24); break;
       case 'dondu': this.iz.push({ tip: 'isin', noktalar: [{ x: v.x0, y: v.y0 }, { x: v.x, y: v.y - 40 }], t: 0, s: 0.3 }); sac(v.x, v.y - 40, 16, ['#fff', '#a9e6fa'], 150); break;
       case 'buzKirildi': sac(v.x, v.y - 40, 26, ['#fff', '#a9e6fa', '#7fb6dc'], 240); this.yazi(v.x, v.y - 100, 'Buz kırıldı!', '#c8ecff'); break;
+      case 'kalemFirladi': this.yazi(v.x, v.y - 200, v.can < v.enCok / 2 ? 'Çok kızdım!' : 'Al sana kalem!', '#ffe14d'); break;
+      case 'karalandi': sac(v.x, v.y - 40, 16, ['#ffd23e', '#4a4a5c', '#ff7f93'], 170); break;
+      case 'temizlendi': sac(v.x, v.y - 40, 24, ['#fff', '#ff7f93', '#ffd23e'], 230); this.yazi(v.x, v.y - 100, 'Tertemiz!', '#fff'); break;
       case 'ateslendi': sac(v.x, v.y, 14, ['#ff9d3c', '#ffe14d'], 160); this.yazi(v.x, v.y - 90, 'Ateşlendi!', '#ff9d3c'); break;
       case 'kalkanVerdi': this.iz.push({ tip: 'halka', x: v.x, y: v.y, r: v.r, renk: '#7ab4ff', t: 0, s: 0.5 }); break;
       case 'dilim': sac(v.x, v.y - 60, 24, ['#ffd34d', '#d8433a'], 260); this.yazi(v.x, v.y - 170, 'Dilim fırlattı!', '#ffe14d'); break;
@@ -175,7 +212,7 @@ export class Cizer {
       case 'ayisigi': this.iz.push({ tip, ...v, t: 0, s: 0.7 }); break;
       case 'isirik': this.iz.push({ tip, ...v, t: 0, s: v.buyuk ? 0.6 : 0.25 }); if (v.buyuk) this.sarsinti = 0.25; break;
       case 'iyilesti': this.yazi(v.x, v.y - 80, 'çiz çiz!', '#fff'); break;
-      case 'patronCagirdi': this.yazi(v.x, v.y - 170, v.tur === 'kral' ? 'Pizza çizdim!' : 'Yardıma gelin!', '#fff'); break;
+      case 'patronCagirdi': this.yazi(v.x, v.y - 170, { kral: 'Pizza çizdim!', magara: 'Kalemler, hücum!' }[v.tur] || 'Yardıma gelin!', '#fff'); break;
       case 'kondu': sac(v.x, v.y, 10, ['#fff', '#d8b27a'], 100); break;
       case 'gelisti': sac(v.x, v.y - 40, 16, ['#ffe14d', '#fff'], 150, -60); break;
       case 'guc': {
@@ -216,13 +253,13 @@ export class Cizer {
 
     // Uzaktakiler önce çizilsin diye herkes aşağıya göre sıralanır
     const sira = [
-      ...o.dusmanlar.map((d) => ({ y: d.y, f: () => this.dusman(d) })),
+      ...o.dusmanlar.map((d) => ({ y: d.y, f: () => this.dusman(d, o) })),
       ...o.hayvanlar.map((h) => ({ y: h.y + 14, f: () => { this.hayvan(o, h); this.hayvanAlti(o, h); } })),
       { y: o.ev.y + 50, f: () => { this.resim('ev', 185, o.ev.x, o.ev.y + 62); } },
     ].sort((a, b) => a.y - b.y);
     for (const s of sira) s.f();
     for (const h of o.hayvanlar) this.hayvanUstu(o, h);
-    for (const d of o.dusmanlar) this.canCubugu(d);
+    for (const d of o.dusmanlar) if (!o.tunelde(d)) this.canCubugu(d);
     for (const a of o.atislar) this.atis(a);
     if (o.hediye) this.hediye(o.hediye);
     if (o.b.kar) { // yağan kar
@@ -323,6 +360,14 @@ export class Cizer {
 
   // Herkesin üstünde görünmesi gerekenler: buz, mıknatıs etkisi, hazır güç yıldızı
   hayvanUstu(o, h) {
+    if (h.donuk > 0 && h.karali) { // kalemle karalanmış
+      const c = this.c, x = h.x, y = h.y - 40, z = this.zaman;
+      c.lineCap = c.lineJoin = 'round';
+      for (const [en, rn] of [[9, '#fff'], [5, '#4a4a5c']]) { c.strokeStyle = rn; c.lineWidth = en; c.beginPath(); for (let i = 0; i <= 11; i++) c.lineTo(x + (i % 2 ? 44 : -44) + Math.sin(i * 5) * 9, y - 46 + i * 9); c.stroke(); }
+      this.kalem(x + 34 + Math.sin(z * 9) * 9, y + 14 + Math.cos(z * 9) * 6, 2.3, 76);
+      this.metin('Dokun!', x, h.y - 108 + Math.sin(z * 7) * 4, 22, '#fff');
+      return;
+    }
     if (h.donuk > 0) { // buz kalıbı
       const c = this.c, x = h.x, y = h.y;
       c.fillStyle = 'rgba(160,220,250,.62)'; c.strokeStyle = '#4f93c0'; c.lineWidth = 4; c.lineJoin = 'round';
@@ -351,7 +396,17 @@ export class Cizer {
     c.closePath(); c.lineJoin = 'round'; c.fillStyle = renk; c.strokeStyle = MUREKKEP; c.lineWidth = r / 4; c.stroke(); c.fill();
   }
 
-  dusman(d) {
+  dusman(d, o) {
+    if (o.b.tuneller) { // tünele girerken kaybolur, çıkarken belirir
+      const u = Math.min(...o.b.tuneller.map(([y, a, b]) => { const boy = o.yollar[y].boy; return y !== d.yol ? 99 : Math.max(boy * a - d.yolda, d.yolda - boy * b); }));
+      if (u <= 0) return;
+      this.c.globalAlpha = Math.min(1, u / 30);
+    }
+    this.dusmanGovde(d);
+    this.c.globalAlpha = 1;
+  }
+
+  dusmanGovde(d) {
     const c = this.c, v = DUSMANLAR[d.tur], z = this.zaman * (v.hiz / 13) + d.evre, durgun = d.dur > 0;
     if (d.yeralti > 0) { // köstebek yerin altında: sadece toprak tümseği
       c.fillStyle = '#8a5a3a'; c.strokeStyle = MUREKKEP; c.lineWidth = 2.5;
@@ -363,12 +418,17 @@ export class Cizer {
       for (let i = 0; i < 2; i++) { const t = (this.zaman * 0.7 + i / 2) % 1; c.globalAlpha = 0.5 * (1 - t); c.beginPath(); c.arc(d.x, d.y, v.bozar * t, 0, 7); c.stroke(); }
       c.globalAlpha = 1;
     }
+    if (v.davul && !durgun) { // davulun ses dalgası
+      const t = (this.zaman * 1.6) % 1;
+      c.strokeStyle = '#d9793c'; c.lineWidth = 5; c.globalAlpha = 0.6 * (1 - t); c.beginPath(); c.arc(d.x, d.y, v.davul * t, 0, 7); c.stroke(); c.globalAlpha = 1;
+    }
     const zipla = durgun ? 0 : Math.abs(Math.sin(z)) * (v.patron ? 5 : 7);
     let y = d.y + 24, aci = durgun ? 0 : Math.sin(z) * 0.08;
     this.golge(d.x, d.y + 22, v.boy * 0.3);
     if (v.ucar) y -= 34 + Math.sin(this.zaman * 5 + d.evre) * 6;
     if (d.dans > 0) aci = Math.sin(this.zaman * 13) * 0.35;
     if (d.vuruldu < 0.1) aci += 0.1;
+    if (d.firlatti > 0) aci += Math.sin((d.firlatti / 0.4) * Math.PI) * 0.3;
     const r = this.resim(v.resim || d.tur, v.boy, d.x, y - zipla, { aci, yon: d.tur === 'pizza' ? d.yon : 1, sy: d.vuruldu < 0.1 ? 0.92 : 1 });
     if (d.ates > 0) { // roket alevi
       c.strokeStyle = MUREKKEP; c.lineWidth = 2.5;
@@ -390,6 +450,7 @@ export class Cizer {
     else if (d.dur > 0) for (let i = 0; i < 3; i++) this.yildiz(d.x + Math.cos(this.zaman * 5 + i * 2.1) * 22, y - r.boy - 6 + Math.sin(this.zaman * 5 + i * 2.1) * 7, 6, '#ffe14d');
     if (d.zehirSure > 0) { c.fillStyle = '#8be04a'; c.strokeStyle = MUREKKEP; c.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const t = (this.zaman * 1.3 + i / 3) % 1; c.beginPath(); c.arc(d.x + (i - 1) * 13, y - 20 - t * 40, 5 * (1 - t) + 1, 0, 7); c.fill(); c.stroke(); } }
     if (d.yavas > 0 && !d.dur) { c.strokeStyle = '#58bfe6'; c.lineWidth = 4; c.beginPath(); c.ellipse(d.x, d.y + 22, v.boy * 0.32, 8, 0, 0, 7); c.stroke(); }
+    if (d.costu) this.metin('♫', d.x - 24, y - r.boy + Math.sin(this.zaman * 11) * 5, 22, '#ffb066');
     if (d.dans > 0) this.metin('♪', d.x + 26, y - r.boy + Math.sin(this.zaman * 9) * 6, 26, '#ff9fb0');
   }
 
@@ -409,6 +470,7 @@ export class Cizer {
     switch (a.tip) {
       case 'baloncuk': this.resim('baloncuk', 28, a.x, a.y, { ortadan: true }); break;
       case 'zehir': c.fillStyle = '#8be04a'; c.beginPath(); c.arc(a.x, a.y, 8, 0, 7); c.fill(); c.stroke(); break;
+      case 'kalem': this.kalem(a.x, a.y, a.aci, 92); break;
       case 'yaprak': this.yaprak(a.x, a.y, a.aci, 11); break;
       case 'konfeti':
         c.save(); c.translate(a.x, a.y); c.rotate(a.t * 9);
@@ -418,6 +480,18 @@ export class Cizer {
       case 'top': this.golge(a.x, a.y + 20, 22); this.resim('armadillo', 60, a.x, a.y, { ortadan: true, aci: this.zaman * 16 }); break;
       case 'devtop': this.golge(a.x, a.y + 34, 46); this.resim('armadillo', 135, a.x, a.y - 10, { ortadan: true, aci: -this.zaman * 14 }); break;
     }
+  }
+
+  // Ucu `aci` yönüne bakan kurşun kalem
+  kalem(x, y, aci, boy) {
+    const c = this.c, b = boy / 80;
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(b, b);
+    c.strokeStyle = MUREKKEP; c.lineWidth = 3; c.lineJoin = 'round';
+    for (const [rn, ...n] of [['#ff7f93', -40, -9, -29, -9, -29, 9, -40, 9], ['#c5ccd6', -30, -9, -21, -9, -21, 9, -30, 9], ['#ffd23e', -21, -9, 20, -9, 20, 9, -21, 9], ['#f6cf9c', 20, -9, 40, 0, 20, 9], ['#4a4a5c', 32, -3.5, 40, 0, 32, 3.5]]) {
+      c.fillStyle = rn; c.beginPath(); for (let i = 0; i < n.length; i += 2) c.lineTo(n[i], n[i + 1]); c.closePath(); c.fill(); c.stroke();
+    }
+    c.lineWidth = 2; c.beginPath(); c.moveTo(-20, 2); c.lineTo(20, 2); c.stroke();
+    c.restore();
   }
 
   yaprak(x, y, aci, b) {

@@ -1,5 +1,5 @@
 // Zorluk dengesini ölçer: basit oyuncu taklitleri oyunu ekransız oynar.
-// Kullanım: node araclar/denge.mjs [oyun sayısı] [bölüm: 1, 2, 3] [tek: tek tür hayvanla da dene]
+// Kullanım: node araclar/denge.mjs [oyun sayısı] [bölüm: 1-4] [kolay | orta | zor: yalnız o zorluk; tek: tek tür hayvanla da dene]
 import { Oyun } from '../js/oyun.js';
 import { HAYVANLAR, BOLUMLER } from '../js/veri.js';
 
@@ -49,6 +49,6 @@ const ozet = (l) => {
 BOLUMLER.forEach((b, i) => {
   if (Number(process.argv[3]) && Number(process.argv[3]) !== i + 1) return;
   console.log(`\n${b.ad}`);
-  for (const z of ['kolay', 'orta', 'zor']) for (const oy of ['iyi', 'normal', 'acemi']) console.log(`  ${z.padEnd(6)}${oy.padEnd(7)}`, ozet(Array.from({ length: N }, () => oyna(i, z, oy))));
-  if (process.argv[4]) for (const t of Object.keys(HAYVANLAR)) console.log(`  hep ${t.padEnd(10)}`, ozet(Array.from({ length: 20 }, () => oyna(i, 'orta', 'iyi', [t]))));
+  for (const z of ['kolay', 'orta', 'zor'].filter((z, _, l) => !l.includes(process.argv[4]) || z === process.argv[4])) for (const oy of ['iyi', 'normal', 'acemi']) console.log(`  ${z.padEnd(6)}${oy.padEnd(7)}`, ozet(Array.from({ length: N }, () => oyna(i, z, oy))));
+  if (process.argv[4] === 'tek') for (const t of Object.keys(HAYVANLAR)) console.log(`  hep ${t.padEnd(10)}`, ozet(Array.from({ length: 20 }, () => oyna(i, 'orta', 'iyi', [t]))));
 });

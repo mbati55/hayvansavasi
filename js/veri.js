@@ -83,6 +83,9 @@ export const DUSMANLAR = {
   roket: { ad: 'Roket Robot', can: 115, hiz: 52, para: 14, zarar: 1, zirh: 0, boy: 98, ateslenir: true, yazi: 'Canı yarıya inince roketi ateşlenir, çok hızlanır. Balıkla yavaşlat.' },
   pil:   { ad: 'Pil Robot', can: 150, hiz: 46, para: 18, zarar: 1, zirh: 1, boy: 92, kalkanVerir: 130, yazi: 'Yanındaki düşmanlara kalkan verir. Önce onu durdur.' },
   canavar: { ad: 'Pizza Canavarı', can: 4600, hiz: 25, para: 300, zarar: 20, zirh: 3, boy: 205, resim: 'pizza', patron: true, asci: true, dilim: 2, icinden: ['pizza', 6], yazi: 'Vuruldukça dilim dilim pizza fırlatır. 3. bölümün patronu.' },
+  davulcu: { ad: 'Davulcu Robot', can: 150, hiz: 48, para: 18, zarar: 1, zirh: 0, boy: 96, davul: 150, yazi: 'Davul çalıp yanındaki düşmanları coşturur, hepsi hızlanır. Önce onu sustur.' },
+  dinozor: { ad: 'Dinozor Robot', can: 360, hiz: 42, para: 28, zarar: 2, zirh: 3, boy: 124, inat: true, yazi: 'Çok inatçıdır: yavaşlamaz, dans etmez, durmaz. Sert vuran hayvanlar gerekir.' },
+  magara: { ad: 'Mağara Adamı', can: 7200, hiz: 28, para: 400, zarar: 20, zirh: 3, boy: 215, patron: true, firlatir: 430, cagirir: ['kalem', 2, 9], yazi: 'Hayvanlara kalem fırlatıp onları karalar. Karalanan hayvana dokun, temizle! Yarı canda öfkelenir, ikişer fırlatır. 4. bölümün patronu.' },
 };
 
 export const ZORLUKLAR = {
@@ -155,6 +158,7 @@ export const BOLUMLER = [
   },
   {
     ad: 'Karlı Dağ', yazi: 'Üç yol, 12 dalga', ekPara: 250, kar: true,
+    sonsuzEk: [['roket', 5, 0.8], ['kardan', 2, 1.5], ['pil', 2, 1.5]], sonsuzPatron: 'canavar',
     yollar: [
       [[-70, 110], [1060, 110], [1060, 360], [735, 360]],
       [[1350, 610], [220, 610], [220, 360], [545, 360]],
@@ -181,6 +185,36 @@ export const BOLUMLER = [
       [['robot', 4, 1.8, 0], ['pil', 2, 2, 0], ['miknatis', 2, 2.5, 1], ['roket', 5, 1, 1], ['ucan', 5, 1, 2]],
       [['kardan', 4, 1.6], ['kutu', 6, 1], ['kostebek', 6, 0.8], ['roket', 3, 1.5, 2]],
       [['canavar', 1, 3, 0], ['robot', 4, 1.8, 1], ['pil', 2, 1.5, 1], ['kardan', 2, 3, 2], ['pizza', 5, 0.9, 2]],
+    ],
+  },
+  {
+    ad: 'Mağara Vadisi', yazi: 'Tüneller, 12 dalga', ekPara: 150, tas: true,
+    sonsuzEk: [['davulcu', 3, 1.5], ['dinozor', 3, 1.8], ['roket', 5, 0.8]], sonsuzPatron: 'magara',
+    yollar: [
+      [[1350, 120], [930, 120], [930, 480], [560, 480], [560, 120], [310, 120], [310, 352], [190, 352]],
+      [[1350, 610], [745, 610], [745, 250], [435, 250], [435, 352], [190, 352]],
+    ],
+    // Tüneller: [yol, başlangıç, bitiş], yolun oranı olarak. İçindeki düşmana kimse vuramaz.
+    tuneller: [[0, 0.235, 0.335], [1, 0.13, 0.255]],
+    yolAdlari: [['Üst yol', 'Alt yol'], ['Sol yol', 'Sağ yol']],
+    giris: 'Şimdi sıra Mağara Vadisi\'nde. Orada kocaman, öfkeli biri kalem fırlatıyor!',
+    son: 'Mağara Adamı yenildi',
+    ev: [150, 345],
+    yerler: [[838, 235], [652, 365, 'tepe'], [1050, 360], [838, 365], [435, 470, 'cicek'], [652, 585], [652, 135], [1130, 235], [1130, 490], [300, 470], [800, 120], [180, 130, 'ates']],
+    renk: { zemin: '#d99a6c', tarama: ['#c98656', '#e6b088', '#d08f60', '#edbf9c'], agac: ['#a58474', '#75564c'], yol: ['#f3dcae', '#d9b781', '#fdeecb'] },
+    dalgalar: [
+      [['mini', 6, 1.1, 0], ['mini', 6, 1.1, 1]],
+      [['kalem', 5, 1.2, 0], ['pizza', 5, 1.1, 1]],
+      [['davulcu', 1, 2, 0], ['mini', 9, 0.7, 0], ['kalkanli', 3, 1.8, 1]],
+      [['ucan', 6, 1, 0], ['roket', 4, 1.6, 1]],
+      [['dinozor', 2, 3, 1], ['kutu', 3, 2.2, 0], ['pizza', 4, 1, 0]],
+      [['patron', 1, 3, 0], ['davulcu', 1, 2, 1], ['kalem', 6, 1, 1]],
+      [['davulcu', 2, 3, 0], ['kalkanli', 6, 1.1, 0], ['kostebek', 7, 1, 1]],
+      [['dinozor', 4, 2.2, 0], ['roket', 7, 0.9, 1], ['ucan', 6, 0.9, 1]],
+      [['kral', 1, 3, 1], ['davulcu', 3, 2.2, 0], ['mini', 12, 0.6, 0]],
+      [['robot', 6, 1.6, 0], ['miknatis', 3, 2.5, 0], ['dinozor', 5, 1.8, 1], ['pil', 3, 2, 1]],
+      [['davulcu', 4, 1.6], ['kutu', 9, 0.8], ['dinozor', 7, 1.3], ['kostebek', 9, 0.6]],
+      [['magara', 1, 3, 0], ['dinozor', 6, 2, 1], ['davulcu', 3, 2, 1], ['roket', 8, 0.8, 1], ['kalkanli', 5, 1.3, 0]],
     ],
   },
 ];

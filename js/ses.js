@@ -3,6 +3,8 @@ let ctx = null, acik = localStorage.getItem('hs-ses') !== '0';
 const son = {};
 
 export const sesAcikMi = () => acik;
+// Müziğin kullanacağı ses üretici; ses kapalıyken ya da henüz dokunulmamışken null
+export const sesHatti = () => (acik && ctx?.state === 'running' ? ctx : null);
 export function sesDegistir() { acik = !acik; localStorage.setItem('hs-ses', acik ? '1' : '0'); return acik; }
 
 // Telefonlar sesi ancak ilk dokunuştan sonra açar.
@@ -41,6 +43,9 @@ const SESLER = {
   kazdi: () => nota(110, 60, 0.2, 'sawtooth', 0.05),
   dondu: () => { nota(1800, 2400, 0.08, 'triangle', 0.07); nota(2400, 1500, 0.16, 'triangle', 0.06, 0.08); },
   buzKirildi: () => { nota(2600, 900, 0.07, 'square', 0.05); nota(1900, 500, 0.12, 'square', 0.04, 0.05); },
+  kalemFirladi: () => nota(300, 900, 0.3, 'triangle', 0.09),
+  karalandi: () => { for (let i = 0; i < 4; i++) nota(700 + (i % 2) * 260, 500, 0.06, 'sawtooth', 0.04, i * 0.06); },
+  temizlendi: () => ezgi([880, 1175, 1568], 0.05, 'sine'),
   ateslendi: () => nota(120, 700, 0.35, 'sawtooth', 0.05),
   kalkanVerdi: () => nota(700, 1300, 0.18, 'sine', 0.05),
   dilim: () => nota(500, 150, 0.2, 'square', 0.05),

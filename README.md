@@ -18,6 +18,7 @@ Telefon, tablet ve bilgisayarda tarayıcıdan açılır, kurulum gerekmez. İler
 - `js/veri.js`: isimler, güçler, fiyatlar, bölümler (harita ve dalgalar)
 - `js/oyun.js`: kurallar
 - `js/cizim.js`: çizim ve efektler
+- `js/ses.js`, `js/muzik.js`: ses efektleri ve bölüm müzikleri (notalar yazıyla)
 - `js/ana.js`: düğmeler, pencereler, kayıt
 
 Yeni hayvan eklemek için `js/veri.js` içine tanımı, `assets/` içine aynı adla `.webp` resmi konur.
